@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>パイロット版 実践ガイド — ひとりで作るOneDrive受け皿テスト構成とDataverse残量の見える化</title>
+<style>
+  :root{
+    --navy:#1a3a5c; --blue:#2563a8; --lightblue:#e8f1fa; --paleblue:#f4f8fc;
+    --accent:#0f6cbd; --green:#1e7e4a; --lightgreen:#e9f7ef;
+    --orange:#b45309; --lightorange:#fdf3e3;
+    --red:#b91c1c; --lightred:#fdecea;
+    --purple:#6b21a8; --lightpurple:#f5eefc;
+    --gray:#5b6572; --lightgray:#f2f4f7; --border:#d5dce4;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Yu Gothic UI","Yu Gothic","Meiryo","Hiragino Sans",sans-serif; color:#26303b; line-height:1.85; background:#fff; font-size:15px;}
+  .container{max-width:1080px; margin:0 auto; padding:0 28px 80px;}
+  header.hero{background:linear-gradient(135deg,#3b1d63 0%,var(--purple) 60%,#8b5cf6 100%); color:#fff; padding:44px 28px 36px; margin-bottom:36px;}
+  .hero-inner{max-width:1080px; margin:0 auto;}
+  .hero .doc-type{display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4); border-radius:4px; padding:2px 12px; font-size:12.5px; letter-spacing:.08em; margin-bottom:14px;}
+  .hero h1{font-size:26px; line-height:1.5; font-weight:700; margin-bottom:10px;}
+  .hero .sub{font-size:15px; opacity:.92;}
+  .hero .meta{margin-top:18px; font-size:13px; opacity:.85; border-top:1px solid rgba(255,255,255,.3); padding-top:12px;}
+  h2{font-size:21px; color:var(--navy); border-left:6px solid var(--purple); padding:6px 0 6px 14px; background:var(--lightpurple); margin:52px 0 20px; border-radius:0 4px 4px 0;}
+  h3{font-size:17.5px; color:var(--navy); margin:34px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--border);}
+  h4{font-size:15.5px; color:var(--blue); margin:24px 0 8px;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0 10px 26px;}
+  li{margin:5px 0;}
+  a{color:var(--accent);}
+  strong{color:#1a2733;}
+  table{border-collapse:collapse; width:100%; margin:16px 0; font-size:13.8px;}
+  th{background:var(--navy); color:#fff; padding:9px 10px; text-align:left; border:1px solid #33465c; font-weight:600; line-height:1.5;}
+  td{padding:8px 10px; border:1px solid var(--border); vertical-align:top; background:#fff;}
+  tr:nth-child(even) td{background:var(--paleblue);}
+  .table-scroll{overflow-x:auto;}
+  .box{border-radius:6px; padding:16px 18px; margin:18px 0; border:1px solid; font-size:14.2px;}
+  .box .box-title{font-weight:700; display:block; margin-bottom:6px; font-size:14.5px;}
+  .box-info{background:var(--lightblue); border-color:#b9d4ee;}
+  .box-info .box-title{color:var(--blue);}
+  .box-ok{background:var(--lightgreen); border-color:#b7e0c7;}
+  .box-ok .box-title{color:var(--green);}
+  .box-warn{background:var(--lightorange); border-color:#f0d9ac;}
+  .box-warn .box-title{color:var(--orange);}
+  .box-danger{background:var(--lightred); border-color:#f2c1bc;}
+  .box-danger .box-title{color:var(--red);}
+  .box-copilot{background:var(--lightpurple); border-color:#dcc7ef;}
+  .box-copilot .box-title{color:var(--purple);}
+  .step{border:1px solid var(--border); border-radius:8px; margin:22px 0; overflow:hidden; page-break-inside:avoid;}
+  .step-head{background:var(--lightpurple); padding:10px 16px; display:flex; align-items:center; gap:12px;}
+  .step-num{background:var(--purple); color:#fff; border-radius:50%; width:34px; height:34px; min-width:34px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px;}
+  .step-head .step-title{font-weight:700; font-size:16px; color:var(--navy);}
+  .step-body{padding:14px 20px 18px;}
+  code{background:#eef1f5; border:1px solid var(--border); border-radius:4px; padding:1px 7px; font-family:Consolas,"Courier New",monospace; font-size:13px; color:#b02a37; word-break:break-all;}
+  pre{background:#20262e; color:#e6edf3; padding:16px 18px; border-radius:8px; overflow-x:auto; font-family:Consolas,"Courier New",monospace; font-size:12.8px; line-height:1.6; margin:14px 0;}
+  .badge{display:inline-block; border-radius:4px; padding:1px 9px; font-size:12px; font-weight:700; white-space:nowrap;}
+  .bg-ok{background:var(--lightgreen); color:var(--green); border:1px solid #9ed4b2;}
+  .bg-warn{background:var(--lightorange); color:var(--orange); border:1px solid #e6c583;}
+  .bg-ng{background:var(--lightred); color:var(--red); border:1px solid #eba9a2;}
+  .bg-info{background:var(--lightblue); color:var(--blue); border:1px solid #a8cbe9;}
+  .toc{background:var(--paleblue); border:1px solid var(--border); border-radius:8px; padding:20px 26px; margin:24px 0;}
+  .toc .toc-title{font-weight:700; color:var(--navy); font-size:16px; margin-bottom:10px;}
+  .toc ol{margin-left:22px;}
+  .toc a{text-decoration:none;}
+  .toc a:hover{text-decoration:underline;}
+  .src{font-size:12.5px; color:var(--gray); margin-top:6px;}
+  .flow{display:flex; align-items:stretch; flex-wrap:wrap; gap:6px; margin:14px 0; font-size:13px;}
+  .flow .node{background:var(--paleblue); border:1.5px solid var(--blue); border-radius:8px; padding:8px 12px; text-align:center; min-width:110px; flex:1; display:flex; flex-direction:column; justify-content:center; line-height:1.5;}
+  .flow .node .n-role{font-size:11px; color:var(--gray); display:block;}
+  .flow .node.n-agent{border-color:var(--purple); background:var(--lightpurple);}
+  .flow .node.n-data{border-color:var(--green); background:var(--lightgreen);}
+  .flow .node.n-flow{border-color:var(--orange); background:var(--lightorange);}
+  .flow .arr{display:flex; align-items:center; color:var(--gray); font-weight:700; padding:0 2px;}
+  .mail{background:#fffef5; border:1px dashed #cbb26a; border-radius:6px; padding:16px 20px; margin:14px 0; font-size:13.8px; white-space:pre-wrap; font-family:"Yu Gothic","Meiryo",sans-serif;}
+  .kv{display:grid; grid-template-columns:190px 1fr; gap:0; border:1px solid var(--border); border-radius:6px; overflow:hidden; margin:14px 0; font-size:14px;}
+  .kv > div{padding:8px 14px; border-bottom:1px solid var(--border);}
+  .kv > div:nth-child(odd){background:var(--lightgray); font-weight:600; color:var(--navy);}
+  .kv > div:nth-last-child(-n+2){border-bottom:none;}
+  footer{border-top:1px solid var(--border); margin-top:60px; padding-top:16px; font-size:12.5px; color:var(--gray);}
+  @media print{ header.hero{-webkit-print-color-adjust:exact;} .step{page-break-inside:avoid;} h2{page-break-after:avoid;} }
+  @media (max-width:640px){ .kv{grid-template-columns:1fr;} .kv > div:nth-child(odd){border-bottom:none;} .flow{flex-direction:column;} .flow .arr{justify-content:center; transform:rotate(90deg); padding:2px 0;} }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="doc-type">パイロット版 実践ガイド(自分ひとりで作るテスト構成)</span>
+    <h1>Copilot Studio パイロット実践ガイド<br>— OneDrive受け皿のひとりテスト構成/全員Copilot前提のベストプラクティス/Dataverse残量の見える化 —</h1>
+    <div class="sub">SharePointの公開先サイトなし・管理者承認なしで、自分のOneDriveを受け皿に「受付→登録→照会」を一人で動かすまで。あわせて既存エージェントが使うDataverseの利用量・残容量の確認手順を整理</div>
+    <div class="meta">作成日: 2026年7月22日|情報基準日: 2026年7月時点のMicrosoft Learn公式ドキュメント+Copilot Studio Licensing Guide June 2026|シリーズ: ①仕様解説・実装手順書 ②ゼロコスト連携パターン集 ③本書(パイロット版)</div>
+  </div>
+</header>
+
+<div class="container">
+
+<div class="box box-info">
+  <span class="box-title">本書の前提(前2冊からの更新点)</span>
+  <ul>
+    <li><strong>有償版のM365 CopilotライセンスはE3とは別に全ユーザーへ割当済み</strong> → 全社員がzero-rated(消費無償)の対象。パターン集の「二重入口(P7)」は不要になり、エージェントを全社の入口にできる。</li>
+    <li><strong>パイロットはあなた自身がひとりで作成・テスト</strong>する。公開先のSharePointサイトが無いため、<strong>受け皿はとりあえず自分のOneDrive(Excelブック)</strong>とする。</li>
+    <li><strong>既存のカスタムエージェントはDataverseを利用中</strong> → 現在の利用量と残容量(残)を明確化する手順を第5章に用意(ここだけは権限依頼が必要)。</li>
+  </ul>
+</div>
+
+<nav class="toc">
+  <div class="toc-title">目次</div>
+  <ol>
+    <li><a href="#sec1">全員Copilot前提で何が変わるか(ベストプラクティスの更新)</a></li>
+    <li><a href="#sec2">パイロット版の設計 — なぜOneDriveか、どこまで一人で出来るか</a></li>
+    <li><a href="#sec3">実装手順(Step 0〜6)— 管理者承認ゼロで動かすまで</a></li>
+    <li><a href="#sec4">パイロットの制約(OneDrive/Excel受け皿の注意点)</a></li>
+    <li><a href="#sec5">Dataverse利用量と「残」の見える化(既存エージェント対応)</a></li>
+    <li><a href="#sec6">パイロット→本番への移行手順</a></li>
+    <li><a href="#sec7">要確認事項と出典</a></li>
+  </ol>
+</nav>
+
+<!-- ================================================================ -->
+<h2 id="sec1">1. 全員Copilot前提で何が変わるか(ベストプラクティスの更新)</h2>
+
+<p>「全ユーザーに有償M365 Copilot」が確定すると、前2冊の設計判断のうち次の3点が更新されます。</p>
+
+<div class="table-scroll"><table>
+  <tr><th style="width:250px">論点</th><th>一部Copilot前提(旧)</th><th><strong>全員Copilot前提(新・貴社)</strong></th></tr>
+  <tr><td>エージェントの利用者範囲</td><td>M365 Copilot保有者に限定/E3のみ層はForms入口(P7)</td><td><span class="badge bg-ok">全社員がエージェント入口でOK</span> 対話経由の消費は全員zero-rated(フェアユース内)。Forms二重入口は不要</td></tr>
+  <tr><td>エージェントフローでのDataverse利用</td><td>回避を推奨(ライセンス+容量)</td><td><span class="badge bg-info">ライセンス面は問題なし</span> エージェントフロー内はPremiumコネクタ(Dataverse含む)もライセンス不要+対話経由なら無償。<strong>残る論点は「容量」だけ</strong>(第5章)。既存エージェントのDataverse利用は、この意味で理に適っている</td></tr>
+  <tr><td>Power Apps画面からのDataverse利用</td><td colspan="2" style="background:var(--lightred)"><strong>ここは変わらない</strong>: Dataverseに接続する<strong>Power Appsアプリ</strong>の利用者は全員Power Apps Premium(¥2,998/人/月)が必要。M365 Copilotライセンスはこれを免除しない</td></tr>
+</table></div>
+
+<div class="box box-ok">
+  <span class="box-title">更新版ベストプラクティス(結論)</span>
+  <ul>
+    <li><strong>入口</strong>: エージェント(Teams 1:1が第一チャネル)を全社標準の入口にする。</li>
+    <li><strong>受け皿の使い分け</strong>: <strong>エージェントだけが読み書きするデータはDataverseでも可</strong>(ライセンス費ゼロ・ただし容量ウォッチ必須)。<strong>人がPower Apps/一覧画面でも触るデータはSharePointリスト</strong>(Premium回避)。<strong>ひとりのパイロットはOneDrive</strong>(本書)。</li>
+    <li><strong>自律起動は引き続き禁止</strong>: スケジュール・イベント起動のエージェントは全員Copilotでもクレジット消費。定時処理はクラウドフロー(パターン集P4〜P6)。</li>
+    <li><strong>無償の上限はフェアユース</strong>: zero-ratedには公表されていない上限(fair usage)がある。全社展開後に利用が急伸した場合に備え、Copilot Studio分析(標準機能)でセッション数を月次確認する。</li>
+  </ul>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec2">2. パイロット版の設計 — なぜOneDriveか、どこまで一人で出来るか</h2>
+
+<h3>2.1 パイロット構成(全体図)</h3>
+<div class="flow">
+  <div class="node n-agent">自分<span class="n-role">Teams 1:1でエージェントに話しかけ</span></div><div class="arr">→</div>
+  <div class="node n-agent">エージェント<span class="n-role">聞き取り(AI自動収集 or Adaptive Card)</span></div><div class="arr">→</div>
+  <div class="node n-flow">エージェントフロー<span class="n-role">Excel Online (Business)「テーブルに行を追加」</span></div><div class="arr">→</div>
+  <div class="node n-data">自分のOneDrive<span class="n-role">申請受付.xlsx(テーブル化済み)</span></div>
+</div>
+<p>照会系のテストは、同じOneDriveのファイルを<strong>ナレッジ(OneDrive指定)</strong>として追加すれば「登録→照会」の一連を一人で確認できます(2026年6月版公式でOneDrive個人ファイルのナレッジ指定・自動同期・本人権限検証が確認済み)。</p>
+
+<h3>2.2 なぜOneDriveか(採用理由)</h3>
+<ul>
+  <li><strong>管理者への依頼がゼロ</strong>: SharePointサイトの新設申請が不要。自分のOneDriveは今すぐ使える。</li>
+  <li><strong>Excel Online (Business)コネクタは標準コネクタ</strong>(2026-07-11更新の公式ページでStandard明記)。追加費用なし。</li>
+  <li><strong>Dataverse容量をほぼ消費しない</strong>: 受け皿がOneDrive側にあるため、既存エージェントの容量問題(第5章)にパイロットが上乗せしない。消費はエージェント定義とテスト会話のトランスクリプス程度で軽微。</li>
+  <li><strong>後で捨てやすい</strong>: パイロット終了時はエージェントとxlsxを削除するだけ。本番移行はフローのアクション差し替えのみ(第6章)。</li>
+</ul>
+
+<h3>2.3 管理者承認なしで出来る範囲(公式確認済みの境界線)</h3>
+<div class="table-scroll"><table>
+  <tr><th>やること</th><th style="width:170px">管理者承認</th><th>備考</th></tr>
+  <tr><td>エージェントの作成・テストチャット</td><td><span class="badge bg-ok">不要</span></td><td>テスト実行はクレジット消費もなし</td></tr>
+  <tr><td>公開(Publish)+Teamsチャネル接続</td><td><span class="badge bg-ok">不要</span></td><td>「Teams + Microsoft 365 Copilot」チャネルを追加</td></tr>
+  <tr><td><strong>「Teamsで表示(See agent in Teams)」→自分のTeamsにインストール</strong></td><td><span class="badge bg-ok">不要</span></td><td>本書パイロットの到達点。M365 Copilot側でも「@」で呼び出し可</td></tr>
+  <tr><td>リンクコピーで少人数に共有</td><td><span class="badge bg-ok">不要</span></td><td>Availability options→Copy link。<strong>エージェントを共有した相手のみ</strong>インストール可(第2次パイロットに使える)</td></tr>
+  <tr><td>組織全体に公開(Built for your org掲載)</td><td><span class="badge bg-ng">必要</span></td><td>「Show to everyone in my org」→「Submit for admin approval」を選んだ時だけ承認フローに入る。<strong>ここが境界線</strong></td></tr>
+</table></div>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams" target="_blank" rel="noopener">Connect and configure an agent for Teams and Microsoft 365 Copilot</a>(2026-07-06更新版)。前提としてテナントで「Power PlatformアプリのTeams追加」が許可されている必要あり(既存エージェントがTeamsで動いているなら許可済みのはず)。</p>
+
+<div class="box box-warn">
+  <span class="box-title">デモWebサイトは今回のパイロットでは使わない</span>
+  <p>公開チャネルにはテスト用の「デモWebサイト」(存続中・公式確認済み)もありますが、手順上<strong>認証を「認証なし(No authentication)」にする前提</strong>のため、OneDrive/SharePointなど<strong>本人の権限で動くナレッジ・ツールが使えず</strong>、URLを知る人は誰でも会話できてしまいます。本書の構成(本人のOneDriveに書く)とは相性が悪いので、<strong>テストはテストチャットとTeamsインストールで行ってください</strong>。</p>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec3">3. 実装手順(Step 0〜6)— 管理者承認ゼロで動かすまで</h2>
+
+<div class="box box-copilot">
+  <span class="box-title">つまずいたらM365 Copilotに聞く(本シリーズ共通の型)</span>
+  <p>「①今どの画面にいるか ②何をしたいか ③何が表示されている/されていないか」の3点を添えて質問。例: 「Copilot Studioのエージェントフローで、Excel Online (Business)の『テーブルに行を追加』を追加しましたが、テーブルのドロップダウンに何も出ません。OneDrive上のファイルを指定する手順を教えて」</p>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">0</div><div class="step-title">事前チェック(5分)</div></div>
+  <div class="step-body">
+    <ul>
+      <li>☐ <a href="https://copilotstudio.microsoft.com" target="_blank" rel="noopener">copilotstudio.microsoft.com</a> にサインインできる(できない場合はCopilot Studio User Licenseの割当を依頼)</li>
+      <li>☐ 右上の環境スイッチャーで<strong>使える環境がある</strong>(通常は「(既定)Default」環境。表示されない場合はDataverseなし環境か権限不足→姉妹編4.3節の依頼)</li>
+      <li>☐ 自分のOneDrive for Businessが使える(Officeポータルから開ける)</li>
+    </ul>
+    <div class="box box-info" style="margin-bottom:0"><span class="box-title">パイロットは既定環境でよいか</span>ひとりのテストなら既定環境で問題ありません(承認データやフローも既定環境のDataverse DBで動く)。ただし<strong>本番は既定環境ではなく専用環境が公式推奨</strong>のため、本番移行時(第6章)に環境を移す前提でいてください。</div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">1</div><div class="step-title">OneDriveに受け皿のExcelブックを作る(テーブル化が必須)</div></div>
+  <div class="step-body">
+    <ol>
+      <li>OneDrive で <strong>[新規] &gt; [Excelブック]</strong>。ファイル名: <code>申請受付.xlsx</code>(OneDriveのルート直下に置くと後の指定が楽)。</li>
+      <li>1行目に列見出しを入力: <code>受付日時</code> / <code>申請者</code> / <code>申請種別</code> / <code>申請内容</code> / <code>希望日</code> / <code>状態</code></li>
+      <li>見出しを含む範囲を選択して <strong>Ctrl + T</strong>(テーブルとして書式設定)→「先頭行をヘッダーとして使用」にチェック。</li>
+      <li>[テーブルデザイン]タブでテーブル名を <code>申請テーブル</code> に変更(<strong>この名前を後でフローから指定します</strong>)。</li>
+      <li>ファイルを閉じる(<strong>開いたままにしない</strong>。理由は第4章)。</li>
+    </ol>
+    <div class="box box-danger" style="margin-bottom:0"><span class="box-title">最頻のつまずき</span>Excel Online (Business)コネクタは<strong>「テーブル」にしか行を追加できません</strong>。ただのセル範囲のままだとフロー側のテーブル選択肢に何も出ません。Ctrl+Tでのテーブル化と、テーブル名の確認を必ず行ってください。列見出しに<strong>数字だけの名前</strong>を付けるのも不具合の既知原因なので避けます。</div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">2</div><div class="step-title">エージェントを作る</div></div>
+  <div class="step-body">
+    <ol>
+      <li>Copilot Studio &gt; <strong>[エージェント] &gt; [新しいエージェント]</strong>。名前: 例 <code>申請受付テスト</code>。</li>
+      <li>説明・指示(Instructions)に目的を書く。例: 「社員からの各種申請をチャットで受け付け、内容を確認のうえ登録ツールで記録し、受付番号を伝える。雑談には応じず、申請の受付と状況案内に専念する。」</li>
+      <li><strong>[作成]</strong>。生成オーケストレーション(既定)のままでOK。</li>
+    </ol>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">3</div><div class="step-title">エージェントフローを作る(Excelに行を追加)</div></div>
+  <div class="step-body">
+    <ol>
+      <li>エージェントの <strong>[フロー](新体験では[ワークフロー])&gt; [新規]</strong> でデザイナーを開く。</li>
+      <li>トリガー「<strong>エージェントがフローを呼び出すとき</strong>」に <strong>[入力の追加]</strong>(すべてテキストでOK): <code>申請者</code> / <code>申請種別</code> / <code>申請内容</code> / <code>希望日</code></li>
+      <li><strong>[+] &gt; [アクションの追加]</strong> &gt; 検索「Excel」&gt; <strong>Excel Online (Business)「テーブルに行を追加(Add a row into a table)」</strong>を選択。
+        <ul>
+          <li><strong>場所(Location)</strong>: <code>OneDrive for Business</code>(自分)を選択</li>
+          <li><strong>ドキュメントライブラリ</strong>: <code>OneDrive</code></li>
+          <li><strong>ファイル</strong>: 参照ボタンから <code>申請受付.xlsx</code> を選択</li>
+          <li><strong>テーブル</strong>: <code>申請テーブル</code> を選択(出ない場合はStep 1のテーブル化を再確認)</li>
+          <li>各列に値を割り当て: 受付日時=式 <code>convertFromUtc(utcNow(),'Tokyo Standard Time')</code> / 申請者・申請種別・申請内容・希望日=トリガーの入力(動的なコンテンツ) / 状態=固定文字 <code>未処理</code></li>
+        </ul>
+      </li>
+      <li>末尾の「<strong>エージェントに応答する</strong>」に <strong>[出力の追加]</strong>: <code>結果</code>(テキスト)=例「登録しました」+受付日時。 </li>
+      <li>「エージェントに応答する」の <strong>[設定] &gt; [ネットワーク] &gt; 非同期応答=オフ</strong> を確認。</li>
+      <li><strong>[保存] → [公開]</strong>。デザイナーの<strong>[テスト]</strong>で試し実行し、xlsxに行が入ることを確認(テスト実行はクレジット消費なし)。</li>
+    </ol>
+    <div class="box box-warn" style="margin-bottom:0"><span class="box-title">フローの4要件(姉妹編と同じ・再掲)</span>①トリガー=「エージェントがフローを呼び出すとき」 ②末尾に「エージェントに応答する」 ③非同期応答オフ ④公開済み+100秒以内応答。ツール一覧に出ない/動かない時はまずここ。</div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">4</div><div class="step-title">フローをツールとして追加し、説明文を書く</div></div>
+  <div class="step-body">
+    <ol>
+      <li>エージェントの <strong>[ツール] &gt; [ツールの追加] &gt; [フロー]</strong> &gt; Step 3のフローを選択 &gt; <strong>[追加して構成]</strong>。</li>
+      <li><strong>説明</strong>: 「ユーザーの申請(申請者・申請種別・申請内容・希望日)を受付簿に登録する。ユーザーが申請したい・登録したいと言ったら使う」のように<strong>いつ使うかまで</strong>書く。</li>
+      <li>入力は既定の「<strong>AIで動的に入力</strong>」のまま(不足項目はエージェントが自動で質問)。まずはこの方式で動かし、フォーム画面が欲しくなったら姉妹編5.4節のAdaptive Cardを後付けする、の順が挫折しにくい。</li>
+      <li>[完了時の応答]で「特定の応答を送信する」: 「申請を受け付けました。{結果}」。</li>
+    </ol>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">5</div><div class="step-title">(任意)照会もテストする — OneDriveファイルをナレッジに追加</div></div>
+  <div class="step-body">
+    <ol>
+      <li>エージェントの <strong>[ナレッジ] &gt; [知識の追加] &gt; [OneDrive]</strong> &gt; <code>申請受付.xlsx</code> を選択(最大5項目・URL指定も可)。</li>
+      <li>テストチャットで「今日受け付けた申請を教えて」等を試す。<strong>ファイル更新は自動同期</strong>され、回答時は<strong>本人のアクセス権が検証</strong>されます(権限のない人には回答されない)。</li>
+    </ol>
+    <div class="box box-info" style="margin-bottom:0"><span class="box-title">期待値の調整</span>Excelのナレッジ化は「文書としての検索」であり、表の集計・厳密な行検索の精度は限定的です。照会精度が要件になったら、本番移行(第6章)でSharePointリスト+ナレッジ(リスト指定)に載せ替えて評価してください。なおナレッジに追加したファイルは<strong>Dataverseに保存・インデックス化され容量を消費</strong>します(パイロット1ファイルなら軽微)。</div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">6</div><div class="step-title">公開して「自分だけ」のTeamsで使う</div></div>
+  <div class="step-body">
+    <ol>
+      <li>右上の <strong>[公開]</strong> を実行。</li>
+      <li><strong>[チャネル] &gt; [Teams + Microsoft 365 Copilot]</strong> &gt;(M365 Copilotでも使うなら「Make agent available in Microsoft 365 Copilot」をオン)&gt; <strong>[チャネルの追加]</strong>。</li>
+      <li><strong>[Teamsで表示(See agent in Teams)]</strong> &gt; Teamsが開いたら <strong>[追加]</strong> — これで<strong>自分のTeamsにだけ</strong>インストールされます(管理者承認不要)。</li>
+      <li>Teamsの1:1チャットで一連の受付を実施 → OneDriveのxlsxに行が入ることを確認。M365 Copilot側では「<strong>@申請受付テスト</strong>」で呼び出し。</li>
+      <li>数人に試してもらう場合は [Availability options] &gt; <strong>[Copy link]</strong>(事前にエージェント自体をその人に共有しておく)。<strong>「Show to everyone in my org」だけは選ばない</strong>(管理者承認フローに入るため、パイロットでは不要)。</li>
+    </ol>
+    <p style="margin-bottom:0"><strong>動作確認チェックリスト</strong>: ☐聞き取り(不足項目の自動質問) ☐xlsxへの行追加 ☐受付完了メッセージ ☐(任意)ナレッジ照会 ☐修正→再公開の反映(修正のたびに[公開]が必要)</p>
+  </div>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec4">4. パイロットの制約(OneDrive/Excel受け皿の注意点)</h2>
+
+<p>Excel受け皿は「ひとりのテスト」には十分ですが、次の公式制限のため<strong>本番の受け皿にはしない</strong>でください(第6章で移行)。</p>
+<div class="table-scroll"><table>
+  <tr><th>制限(公式コネクタページ明記)</th><th>パイロットへの影響</th></tr>
+  <tr><td>コネクタ使用後、ファイルが<strong>最大6分ロック</strong>される</td><td>フロー実行直後にxlsxを開くと編集できないことがある。数分待つ</td></tr>
+  <tr><td><strong>他クライアントとの同時編集は非サポート</strong>(不整合の恐れ)。読み取り専用で開かれていると書込みが502エラー</td><td><strong>テスト中はxlsxを開きっぱなしにしない</strong>。確認は実行後に開く→閉じる</td></tr>
+  <tr><td>書き込み反映に<strong>最大30秒の遅延</strong></td><td>行が見えなくても即failと判断しない</td></tr>
+  <tr><td>スロットリング: <strong>100回/60秒/接続</strong>+Graph側429</td><td>ひとりのテストでは実質無関係。多人数化したら本番移行のサイン</td></tr>
+  <tr><td>ファイル<strong>25MB</strong>まで(.xlsx/.xlsb)</td><td>パイロットでは到達しない。肥大化したら本番移行のサイン</td></tr>
+  <tr><td>数式が多いと再計算タイムアウト→リトライで<strong>行の二重挿入</strong>の既知問題</td><td>受け皿のブックには数式を入れない(集計は別ブック/別シートでもフロー側でもなく、本番でリスト+ビューに任せる)</td></tr>
+</table></div>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/connectors/excelonlinebusiness/" target="_blank" rel="noopener">Excel Online (Business)コネクタ(2026-07-11更新)</a></p>
+
+<!-- ================================================================ -->
+<h2 id="sec5">5. Dataverse利用量と「残」の見える化(既存エージェント対応)</h2>
+
+<h3>5.1 何がDataverseを消費しているか(内訳の読み方)</h3>
+<div class="table-scroll"><table>
+  <tr><th>消費源</th><th style="width:150px">容量の種類</th><th>備考</th></tr>
+  <tr><td>会話トランスクリプト(<code>ConversationTranscript</code>テーブル)</td><td>Database</td><td>既定30日で自動削除(一括削除ジョブ)。1レコード上限1MB。M365 Copilotチャネルの会話は書き込まれない</td></tr>
+  <tr><td>ナレッジのファイル(アップロード/OneDrive/SharePoint指定)</td><td>File+Database</td><td>ファイル実体はFile側、<strong>検索インデックスは<code>DataverseSearch</code>テーブルとしてDatabaseレートで計上</strong>(公式明記)</td></tr>
+  <tr><td>エージェント定義・ソリューション(bot/botcomponent等)</td><td>File(移行中)</td><td>2026年4月からソリューション系メタデータはDatabaseでなく<strong>File側に計上</strong>する変更が公式記録に</td></tr>
+  <tr><td>フロー定義・承認(Approvals)データ</td><td>Database</td><td>「フローや承認などの機能はDataverseの中で動く」(公式FAQ)</td></tr>
+  <tr><td>監査ログ(AuditBase)</td><td>Log</td><td>Dataverse監査を有効化している環境で増加</td></tr>
+  <tr><td>既存エージェントが業務データを書き込むDataverseテーブル</td><td>Database</td><td>貴社の既存カスタムエージェントの本体消費。<strong>テーブル別内訳(5.3)で特定する</strong></td></tr>
+</table></div>
+
+<h3>5.2 いま何GBもらえているか(付与の仕組み)</h3>
+<ul>
+  <li>既定容量は「<strong>テナント初回の対象サブスクリプションで一度きり</strong>」付与(追加サブスクリプションでは増えない、と公式ガイド逐語)。Copilot Studio系の現行既定は <strong>Database 15GB / File 20GB / Log 2GB</strong>(June 2026版ライセンスガイド。※Learn上のFAQには旧値5GBが残存=文書間不整合)。既定環境には別枠で3GB/3GB/1GBのincluded capacityあり。</li>
+  <li>ユーザーライセンスによる加算(公式FAQの表): Power Apps Premium=+250MB DB/+2GB File(1席あたり)、Power Automate Premium=+250MB/+2GB、Per App=+50MB/+400MB、Process=+50MB/+200MB。</li>
+  <li><strong>M365 Copilotライセンス(全社1,000席)にユーザー毎のDataverse容量加算の公式記載はない</strong>(ガイド全文に加算の記述なし。FAQも「すべてのライセンスがユーザー毎の付与を持つわけではない。内訳画面に出ないライセンスは加算なし」と明言)→ <strong>「Copilotが1,000席あるから容量も潤沢」とは考えない</strong>こと。実際の付与内訳は次節の画面で実測確認。</li>
+</ul>
+
+<h3 id="sec5-3">5.3 確認手順(管理センターの現行UI)</h3>
+<div class="box box-danger">
+  <span class="box-title">先に権限の話: グローバル閲覧者では容量ページは見えません</span>
+  <p>Entra公式に「Power Platform管理センターはGlobal Reader未サポート」、容量サマリーの閲覧可ロールは「<strong>テナント管理者/Power Platform管理者/Dynamics 365管理者</strong>」と明記。読み取り専用の管理ロール(Power Platform reader)はプレビューで管理画面UI未対応です。選択肢は2つ:</p>
+  <ol style="margin-bottom:0">
+    <li><strong>自分がPower Platform管理者ロールをPIM時限付与で取得</strong>(姉妹編4.2節の依頼文例1がそのまま使える。棚卸しの容量・DLP確認と同じ依頼に含めるのが効率的)</li>
+    <li><strong>既存の管理者に下記手順の実施とエクスポート共有を依頼</strong>(環境別CSV+テーブル別内訳の画面共有)。なお管理者は[テナント設定]で<strong>環境管理者にCapacity summaryタブの閲覧権限を付与</strong>することも可能(公式明記)</li>
+  </ol>
+</div>
+<p>権限確保後の手順(2026年時点の新UI。メニューは「ライセンス(Licensing)」配下に統合済み):</p>
+<div class="step">
+  <div class="step-head"><div class="step-num">A</div><div class="step-title">テナント全体の残を見る</div></div>
+  <div class="step-body">
+    <ol>
+      <li><a href="https://admin.powerplatform.microsoft.com" target="_blank" rel="noopener">Power Platform管理センター</a> &gt; <strong>[ライセンス(Licensing)] &gt; [容量アドオン(Capacity add-ons)]</strong>。</li>
+      <li><strong>[Summary]タブ</strong>: Database/File/Logの<strong>使用量と付与量(=残が分かる)</strong>、付与の内訳(<strong>Org (tenant) default=既定容量 / User licenses=ライセンス加算 / Additional storage=追加購入</strong>)、使用量トップの環境。</li>
+      <li>より詳細な導線: <strong>[ライセンス] &gt; [製品(Products)] &gt; [Dataverse]</strong> &gt; 「Usage per storage type」タイル(日次トレンド)+<strong>[See Dataverse capacity per license]</strong>ボタンで「どのライセンスが何GB加算しているか」の内訳表示 — <strong>M365 Copilotの加算有無はここで実測確定</strong>できます。</li>
+    </ol>
+  </div>
+</div>
+<div class="step">
+  <div class="step-head"><div class="step-num">B</div><div class="step-title">環境別→テーブル別に掘る(何が食っているかの特定)</div></div>
+  <div class="step-body">
+    <ol>
+      <li>[容量アドオン]の<strong>[Dataverse]タブ</strong>: 環境一覧の上の <strong>[ダウンロード]</strong> で環境別ストレージのCSVを取得(棚卸し台帳に添付)。</li>
+      <li>対象環境の <strong>[詳細(Details)]</strong>: 実使用量+<strong>上位テーブルと増加トレンド</strong>(Database/File/Log別)。</li>
+      <li>または <strong>[ライセンス] &gt; [Dataverse] &gt; [Environments]</strong> &gt; 環境選択 &gt; <strong>[Consumption per table]</strong>: テーブルごとの消費量と<strong>過去3か月の日次トレンド</strong>。ここで<code>ConversationTranscript</code>・<code>DataverseSearch</code>・業務テーブルのどれが主因かを特定。</li>
+    </ol>
+    <p style="margin-bottom:0">※テーブル別内訳のエクスポートボタンは公式記載がないため、記録は画面キャプチャで(環境別CSVはダウンロード可)。</p>
+  </div>
+</div>
+
+<h3>5.4 残が少なかった場合の対処(効く順)</h3>
+<ol>
+  <li><strong>主因テーブルの特定が先</strong>(5.3-B)。「なんとなく追加購入」をしない(Database追加は¥5,997/GB/月)。</li>
+  <li><code>ConversationTranscript</code>が主因 → 保持期間の短縮(既定の一括削除ジョブ「Bulk Delete Conversation Transcript Records Older Than 1 Month」を置き換え、対象<code>ConversationTranscripts</code>・<code>ConversationStartTime Older Than X日</code>+<code>SchemaType equals powervirtualagents</code>で新規作成)。長期保存が必要な場合のみAzure Synapse Link等での退避を検討。</li>
+  <li>ナレッジのアップロードファイルが主因 → 不要ファイル削除、アップロード方式からSharePoint/OneDrive参照方式へ(実体を持たない)。<strong>Dataverse検索のオフはやらない</strong>(公式が強く非推奨。生成AI機能全般に影響し、オフ後12時間でインデックス消滅)。</li>
+  <li>不要な環境・エージェント・ソリューションの削除(棚卸し結果と接続)。</li>
+  <li><strong>超過してもサービスは止まらない</strong>(公式: ソフト制限)が、<strong>新規環境の作成・コピー・復元・Dataverse追加が不可</strong>になる=本番環境新設(第6章)が塞がれる。残15%/5%で管理者に週次通知メールが来る設定になっているかも確認。</li>
+</ol>
+
+<div class="mail"><strong>【依頼文例: 容量確認の実施(既存管理者に依頼する場合)】</strong>
+
+件名: Dataverse容量の現状確認のお願い(Copilot Studioパイロットの事前調査)
+
+お手数ですが、Power Platform管理センターで以下の3点の確認と共有をお願いします。
+1. [ライセンス] &gt; [容量アドオン] &gt; Summaryタブ: Database/File/Logの使用量・付与量(画面キャプチャ)
+2. 同 [Dataverse]タブ: 環境一覧CSVのダウンロード(ファイル共有)
+3. 使用量上位の環境について [詳細] または [ライセンス]&gt;[Dataverse]&gt;[Environments]&gt;[Consumption per table]: 上位テーブルと3か月トレンド(画面キャプチャ)
+目的: 既存カスタムエージェントのDataverse消費の実態と残容量の把握(新規開発の受け皿設計とコスト回避のため)。
+補足: 私のアカウント(グローバル閲覧者)では容量ページが閲覧できないため(Global ReaderはPPAC未サポート)、お願いする次第です。</div>
+
+<!-- ================================================================ -->
+<h2 id="sec6">6. パイロット→本番への移行手順</h2>
+
+<ol>
+  <li><strong>受け皿の差し替え</strong>: SharePointサイト(または要件次第でDataverseテーブル)が用意できたら、Step 3のフローで「テーブルに行を追加」を<strong>SharePoint「項目の作成」に差し替えるだけ</strong>。トピック・カード・ツール構成はそのまま使えます。
+    <ul>
+      <li>エージェントだけが読み書き&厳密な権限管理が必要 → Dataverseテーブル(ライセンス費ゼロ・容量ウォッチ。第5章の結果を見てから)</li>
+      <li>人が一覧・編集画面でも触る/承認・督促と連携 → SharePointリスト(パターン集P3〜P6へ接続)</li>
+    </ul>
+  </li>
+  <li><strong>環境の引っ越し</strong>: 本番は既定環境ではなく専用環境が公式推奨。姉妹編4.3節の依頼(Sandbox/Production環境+ロール)を実施し、エージェントはソリューションでエクスポート/インポート。</li>
+  <li><strong>フロー所有者のサービスアカウント化</strong>と接続の切り替え(個人接続のまま本番に出さない)。</li>
+  <li><strong>公開範囲の拡大</strong>: Copy linkでの部門パイロット → 「Show to everyone in my org」で管理者承認 → 全社展開。展開後はCopilot Studio分析(360日)で利用状況を月次確認。</li>
+  <li><strong>パイロット資材の後片付け</strong>: テスト用エージェントの削除(Dataverse上の定義・トランスクリプトも整理)、<code>申請受付.xlsx</code>の削除またはアーカイブ。</li>
+</ol>
+
+<!-- ================================================================ -->
+<h2 id="sec7">7. 要確認事項と出典</h2>
+
+<h3>7.1 要確認(実測・管理者確認が必要なもの)</h3>
+<ol>
+  <li><strong>貴社テナントの容量付与の実値</strong>: 既定容量(15GB/20GB/2GB世代か旧5GB世代かの文書間不整合あり)+ライセンス加算+追加購入の合計は、[See Dataverse capacity per license]画面の実測が正(契約上の正はProduct Terms)。</li>
+  <li><strong>M365 Copilot USLの容量加算の有無</strong>: 公式表に記載なし=加算なしの可能性が高いが、同画面で確定。</li>
+  <li><strong>既定環境での初回エージェント作成可否</strong>: 環境によっては初回のCopilot Studioソリューションインストールに管理者(System Administrator)操作が必要。Step 0で環境が見えなければ姉妹編4.3節の依頼へ。</li>
+  <li><strong>Teamsアプリの個人インストール許可</strong>: 既存エージェントがTeamsで動いていれば許可済みのはずだが、Step 6でブロックされたらTeams管理センターの「Power PlatformアプリのTeams追加」設定を管理者に確認。</li>
+</ol>
+
+<h3>7.2 出典(Microsoft公式)</h3>
+<ul>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/capacity-storage" target="_blank" rel="noopener">Dataverse capacity-based storage details(容量ページの手順・CSV・テーブル別内訳・ロール要件)</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/whats-new-storage" target="_blank" rel="noopener">What's new in storage(超過時ソフト制限・ソリューションのFile計上移行)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference" target="_blank" rel="noopener">Entra組み込みロール(Global ReaderのPPAC未サポート逐語)</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/use-service-admin-role-manage-tenant" target="_blank" rel="noopener">サービス管理者ロール</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/security/role-based-access-control" target="_blank" rel="noopener">Power Platform RBAC(プレビュー)</a></li>
+  <li><a href="https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp//microsoft/bade/documents/products-and-services/en-us/ai/Microsoft-Copilot-Studio-Licensing-Guide-June-16-2026-PUB.pdf" target="_blank" rel="noopener">Copilot Studio Licensing Guide June 2026(既定容量15/20/2GB・一度きり付与の逐語)</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/powerapps-flow-licensing-faq" target="_blank" rel="noopener">Power Platform licensing FAQ(ライセンス毎加算表・「内訳に出ないライセンスは加算なし」)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/analytics-transcripts-powerapps" target="_blank" rel="noopener">Conversation transcripts(30日保持・一括削除ジョブの変更手順)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/guidance/sec-gov-phase5" target="_blank" rel="noopener">Monitor operations, compliance, and capacity</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/knowledge-add-unstructured-data" target="_blank" rel="noopener">Add unstructured data(OneDriveナレッジ・Dataverse保存の逐語)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/connectors/excelonlinebusiness/" target="_blank" rel="noopener">Excel Online (Business)コネクタ(Standard・制限一覧)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/flow-agent" target="_blank" rel="noopener">Add an agent flow as a tool(4要件・100秒)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams" target="_blank" rel="noopener">Teams / M365 Copilotチャネル(自分だけインストール・承認境界)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-connect-bot-to-web-channels" target="_blank" rel="noopener">デモWebサイト(認証なし前提・本番非推奨)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/free-storage-space" target="_blank" rel="noopener">Free up storage space(容量削減の公式手順)</a></li>
+</ul>
+
+<footer>
+  <p>本書は2026年7月22日時点のMicrosoft Learn公式ドキュメント等の公開情報に基づくパイロット実践ガイドです。容量数値・UIメニュー名はロールアウト状況により差異があり得るため、実測(第5章)を正としてください。シリーズ: ①仕様解説・実装手順書(基礎と権限依頼) ②ゼロコスト連携パターン集(本番の型) ③本書(ひとりパイロットと容量把握)。</p>
+</footer>
+
+</div>
+</body>
+</html>

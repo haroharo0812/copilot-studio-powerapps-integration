@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Copilot Studio×Power Platform連携 仕様解説・実装手順書(ライセンス・環境権限 事前調査付き)</title>
+<style>
+  :root{
+    --navy:#1a3a5c; --blue:#2563a8; --lightblue:#e8f1fa; --paleblue:#f4f8fc;
+    --accent:#0f6cbd; --green:#1e7e4a; --lightgreen:#e9f7ef;
+    --orange:#b45309; --lightorange:#fdf3e3;
+    --red:#b91c1c; --lightred:#fdecea;
+    --purple:#6b21a8; --lightpurple:#f5eefc;
+    --gray:#5b6572; --lightgray:#f2f4f7; --border:#d5dce4;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Yu Gothic UI","Yu Gothic","Meiryo","Hiragino Sans",sans-serif; color:#26303b; line-height:1.85; background:#fff; font-size:15px;}
+  .container{max-width:1080px; margin:0 auto; padding:0 28px 80px;}
+  header.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%); color:#fff; padding:44px 28px 36px; margin-bottom:36px;}
+  .hero-inner{max-width:1080px; margin:0 auto;}
+  .hero .doc-type{display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4); border-radius:4px; padding:2px 12px; font-size:12.5px; letter-spacing:.08em; margin-bottom:14px;}
+  .hero h1{font-size:27px; line-height:1.5; font-weight:700; margin-bottom:10px;}
+  .hero .sub{font-size:15px; opacity:.92;}
+  .hero .meta{margin-top:18px; font-size:13px; opacity:.85; border-top:1px solid rgba(255,255,255,.3); padding-top:12px;}
+  h2{font-size:21px; color:var(--navy); border-left:6px solid var(--accent); padding:6px 0 6px 14px; background:var(--paleblue); margin:52px 0 20px; border-radius:0 4px 4px 0;}
+  h3{font-size:17.5px; color:var(--navy); margin:34px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--border);}
+  h4{font-size:15.5px; color:var(--blue); margin:24px 0 8px;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0 10px 26px;}
+  li{margin:5px 0;}
+  a{color:var(--accent);}
+  strong{color:#1a2733;}
+  table{border-collapse:collapse; width:100%; margin:16px 0; font-size:13.8px;}
+  th{background:var(--navy); color:#fff; padding:9px 10px; text-align:left; border:1px solid #33465c; font-weight:600; line-height:1.5;}
+  td{padding:8px 10px; border:1px solid var(--border); vertical-align:top; background:#fff;}
+  tr:nth-child(even) td{background:var(--paleblue);}
+  .table-scroll{overflow-x:auto;}
+  .box{border-radius:6px; padding:16px 18px; margin:18px 0; border:1px solid; font-size:14.2px;}
+  .box .box-title{font-weight:700; display:block; margin-bottom:6px; font-size:14.5px;}
+  .box-info{background:var(--lightblue); border-color:#b9d4ee;}
+  .box-info .box-title{color:var(--blue);}
+  .box-ok{background:var(--lightgreen); border-color:#b7e0c7;}
+  .box-ok .box-title{color:var(--green);}
+  .box-warn{background:var(--lightorange); border-color:#f0d9ac;}
+  .box-warn .box-title{color:var(--orange);}
+  .box-danger{background:var(--lightred); border-color:#f2c1bc;}
+  .box-danger .box-title{color:var(--red);}
+  .box-copilot{background:var(--lightpurple); border-color:#dcc7ef;}
+  .box-copilot .box-title{color:var(--purple);}
+  .step{border:1px solid var(--border); border-radius:8px; margin:22px 0; overflow:hidden;}
+  .step-head{background:var(--lightblue); padding:10px 16px; display:flex; align-items:center; gap:12px;}
+  .step-num{background:var(--accent); color:#fff; border-radius:50%; width:34px; height:34px; min-width:34px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px;}
+  .step-head .step-title{font-weight:700; font-size:16px; color:var(--navy);}
+  .step-body{padding:14px 20px 18px;}
+  code,.path{background:#eef1f5; border:1px solid var(--border); border-radius:4px; padding:1px 7px; font-family:Consolas,"Courier New",monospace; font-size:13px; color:#b02a37; word-break:break-all;}
+  pre{background:#20262e; color:#e6edf3; padding:16px 18px; border-radius:8px; overflow-x:auto; font-family:Consolas,"Courier New",monospace; font-size:12.8px; line-height:1.6; margin:14px 0;}
+  pre .cm{color:#8b98a5;}
+  .badge{display:inline-block; border-radius:4px; padding:1px 9px; font-size:12px; font-weight:700; white-space:nowrap;}
+  .bg-ok{background:var(--lightgreen); color:var(--green); border:1px solid #9ed4b2;}
+  .bg-warn{background:var(--lightorange); color:var(--orange); border:1px solid #e6c583;}
+  .bg-ng{background:var(--lightred); color:var(--red); border:1px solid #eba9a2;}
+  .bg-info{background:var(--lightblue); color:var(--blue); border:1px solid #a8cbe9;}
+  .toc{background:var(--paleblue); border:1px solid var(--border); border-radius:8px; padding:20px 26px; margin:24px 0;}
+  .toc .toc-title{font-weight:700; color:var(--navy); font-size:16px; margin-bottom:10px;}
+  .toc ol{margin-left:22px;}
+  .toc a{text-decoration:none;}
+  .toc a:hover{text-decoration:underline;}
+  .src{font-size:12.5px; color:var(--gray); margin-top:6px;}
+  .kv{display:grid; grid-template-columns:190px 1fr; gap:0; border:1px solid var(--border); border-radius:6px; overflow:hidden; margin:14px 0; font-size:14px;}
+  .kv > div{padding:8px 14px; border-bottom:1px solid var(--border);}
+  .kv > div:nth-child(odd){background:var(--lightgray); font-weight:600; color:var(--navy);}
+  .kv > div:nth-last-child(-n+2){border-bottom:none;}
+  .mail{background:#fffef5; border:1px dashed #cbb26a; border-radius:6px; padding:16px 20px; margin:14px 0; font-size:13.8px; white-space:pre-wrap; font-family:"Yu Gothic","Meiryo",sans-serif;}
+  footer{border-top:1px solid var(--border); margin-top:60px; padding-top:16px; font-size:12.5px; color:var(--gray);}
+  @media print{
+    header.hero{background:var(--navy); -webkit-print-color-adjust:exact;}
+    .step{page-break-inside:avoid;}
+    h2{page-break-after:avoid;}
+  }
+  @media (max-width:640px){ .kv{grid-template-columns:1fr;} .kv > div:nth-child(odd){border-bottom:none;} }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="doc-type">技術調査報告書 兼 実装手順書</span>
+    <h1>Copilot Studioカスタムエージェント × Power Platform 連携<br>仕様解説・実装手順書</h1>
+    <div class="sub">フォーム操作(構造化入力の受付とデータ登録)の実現方式/ライセンス超過リスクの事前調査/環境棚卸しと権限依頼の進め方</div>
+    <div class="meta">作成日: 2026年7月22日|情報基準日: 2026年7月時点のMicrosoft Learn公式ドキュメント|対象読者: Copilot Studioで作成経験のある社内メーカー(中級者)〜これから始める初心者</div>
+  </div>
+</header>
+
+<div class="container">
+
+<div class="box box-info">
+  <span class="box-title">この文書の前提(相談内容の整理)</span>
+  <ul>
+    <li>Copilot Studioでカスタムエージェントを作成中のメンバーから「<strong>フォーム操作が必要になり、Power Appsと連携したい</strong>」と相談があった。</li>
+    <li>組織状況: Microsoft 365 E3(約1,000名)+一部ユーザーのみMicrosoft 365 Copilotライセンス。業務環境はM365 Copilot Chatのみの可能性あり。</li>
+    <li>Power Platform管理センターには<strong>複数の環境があり管理されていない</strong>(野良環境の可能性)。上長からは「まず棚卸しを」との指示。</li>
+    <li>本書作成者(情シス側)のアカウントロールは <strong>グローバル閲覧者(Global Reader)</strong>。</li>
+    <li>検討にあたり「<strong>Power Platform利用でライセンス超過にならないか</strong>」の事前調査が必要。</li>
+  </ul>
+</div>
+
+<nav class="toc">
+  <div class="toc-title">目次</div>
+  <ol>
+    <li><a href="#sec1">結論サマリー(最初に読む)</a></li>
+    <li><a href="#sec2">仕様解説編 — 連携方式の全体像と選び方</a></li>
+    <li><a href="#sec3">ライセンス編 — 追加費用が発生する境界線の事前調査</a></li>
+    <li><a href="#sec4">環境ガバナンス編 — 棚卸し(調査)と作成で依頼すべき権限</a></li>
+    <li><a href="#sec5">実装手順編 — 自分で作れるステップバイステップ</a></li>
+    <li><a href="#sec6">不明事項・要検証一覧</a></li>
+    <li><a href="#sec7">出典(Microsoft公式ドキュメント)</a></li>
+  </ol>
+</nav>
+
+<!-- ================================================================ -->
+<h2 id="sec1">1. 結論サマリー(最初に読む)</h2>
+
+<div class="box box-ok">
+  <span class="box-title">結論1: 「フォーム操作」の大半は Power Apps なしで実現できる</span>
+  <p>チャット内フォーム表示は <strong>Adaptive Cards(アダプティブカード)</strong>、データ登録は <strong>エージェントフロー(Copilot Studio内蔵のPower Automate)</strong> で、<strong>Copilot Studioの中だけで完結</strong>します。しかも、キャンバスアプリへのエージェント埋め込み(旧方式)は<strong>2026年2月2日に新規追加が廃止</strong>されており、いま「Power Appsと連携」を新規に組むのはかえって遠回りです。まずは本書第5章の構成(Adaptive Card+エージェントフロー+SharePointリスト)を推奨します。</p>
+</div>
+
+<div class="box box-warn">
+  <span class="box-title">結論2: ライセンスの最大の分岐点は「Dataverseを使うかどうか」</span>
+  <p>登録先を<strong>SharePointリスト(標準コネクタ)</strong>にし、利用者を<strong>M365 Copilotライセンス保有者</strong>に限定すれば、<strong>追加費用ゼロ</strong>が成立し得ます(エージェントフローのPremiumコネクタ利用もPower Automateライセンス不要)。一方、登録先を<strong>Dataverse本体にした瞬間、そのアプリを使う全員にPower Apps Premium(¥2,998/人/月)</strong>が必要になります。また、<strong>E3のみ(Copilotなし)のユーザー</strong>が社内データに触れるエージェントを使うと<strong>Copilotクレジットの従量課金/クレジットパック(¥29,985/月)</strong>が必要です。詳細は第3章。</p>
+</div>
+
+<div class="box box-info">
+  <span class="box-title">結論3: 棚卸しは「グローバル閲覧者のまま」今日から始められる</span>
+  <p>2026年2月にGAしたPower Platform管理センターの「<strong>インベントリ(Inventory)</strong>」機能は、公式ドキュメントで<strong>Global Reader対応が明記</strong>されており、全環境・全アプリ・全フロー・全エージェントの一覧化とExcelエクスポートが現在の権限で可能です。ただし<strong>容量・DLPポリシー・テナント設定の確認は不可</strong>のため、その段階で <strong>Power Platform管理者ロールの期限付き付与</strong>を依頼します。調査フェーズと作成フェーズで依頼内容を分けた権限依頼テンプレートを第4章に用意しました。</p>
+</div>
+
+<h3>推奨の進め方(全体ロードマップ)</h3>
+<div class="table-scroll"><table>
+  <tr><th style="width:90px">段階</th><th style="width:220px">やること</th><th>必要な権限・依頼</th><th style="width:130px">参照</th></tr>
+  <tr><td><strong>今すぐ</strong></td><td>インベントリで環境・アプリ・フロー・エージェントの全量棚卸し</td><td>不要(現在のグローバル閲覧者でOK)</td><td><a href="#sec4-2">4.2節</a></td></tr>
+  <tr><td>棚卸し中</td><td>容量・DLP・テナント設定の確認</td><td>Power Platform管理者ロール(期限付き)を依頼</td><td><a href="#sec4-2">4.2節</a></td></tr>
+  <tr><td>作成準備</td><td>開発用Sandbox環境(Dataverse付き)の新設+ロール付与+Copilot Studioライセンス</td><td>依頼テンプレートで一括依頼</td><td><a href="#sec4-3">4.3節</a></td></tr>
+  <tr><td>実装</td><td>Adaptive Card+エージェントフロー+SharePointリストでフォーム機能を構築</td><td>対象環境のEnvironment Maker+agent author</td><td><a href="#sec5">第5章</a></td></tr>
+  <tr><td>展開</td><td>Teams(第一チャネル)→M365 Copilot Chat(補助)へ公開</td><td>管理者承認(組織全体公開の場合)</td><td><a href="#sec5-7">5.7節</a></td></tr>
+</table></div>
+
+<!-- ================================================================ -->
+<h2 id="sec2">2. 仕様解説編 — 連携方式の全体像と選び方</h2>
+
+<h3>2.1 まず仕組みを理解する(初心者向けの前提知識)</h3>
+<p>Copilot Studioのカスタムエージェントは、大きく次の部品でできています。「フォーム操作」はこの部品の組み合わせで実現します。</p>
+<div class="kv">
+  <div>トピック</div><div>会話の台本。「この言葉が来たらこの手順で応答する」という流れをノード(部品)を並べて作る。</div>
+  <div>Adaptive Card</div><div>チャットの中に表示できる<strong>入力フォーム付きのカード</strong>。テキスト入力欄・選択肢・送信ボタンを置ける。Microsoft共通のJSON形式で定義する。</div>
+  <div>ツール</div><div>エージェントが呼び出せる外部機能。<strong>コネクタ(SharePoint等)・エージェントフロー・プロンプト・REST API・MCP</strong>などを登録できる。</div>
+  <div>エージェントフロー</div><div>Copilot Studioの中で作るPower Automateフロー。「エージェントがフローを呼び出すとき」というトリガーで始まり、SharePointへの登録などの処理をして結果をエージェントに返す。</div>
+  <div>ナレッジ</div><div>エージェントが<strong>読み取り(検索・照会)専用</strong>で参照できるデータ源。SharePointサイト/リスト、Dataverseテーブルなどを追加できる。書き込みはできない。</div>
+  <div>チャネル</div><div>作ったエージェントの公開先。Teams、M365 Copilot(Copilot Chat)、Webサイト(デモWebサイト/カスタムサイト)など。<strong>チャネルごとにカード対応などの機能差がある</strong>(2.4節)。</div>
+</div>
+
+<h3>2.2 フォーム操作を実現する5つの方式(比較表)</h3>
+<div class="table-scroll"><table>
+  <tr><th style="width:36px">#</th><th style="width:210px">方式</th><th>役割・特徴</th><th style="width:110px">Power Apps</th><th style="width:150px">2026年7月時点の状態</th></tr>
+  <tr><td>A</td><td><strong>Adaptive Card<br>(Ask with Adaptive Cardノード)</strong></td><td>チャット内にフォームUIを表示し、構造化入力を受け付ける。入力値は変数に自動格納。</td><td>不要</td><td><span class="badge bg-ok">GA・推奨</span></td></tr>
+  <tr><td>B</td><td><strong>エージェントフロー<br>(ツールとして呼び出し)</strong></td><td>受け取った値をSharePoint/Dataverseに登録。エラー処理・整形・通知も可能。</td><td>不要</td><td><span class="badge bg-ok">GA・推奨</span></td></tr>
+  <tr><td>C</td><td><strong>コネクタツール直接追加</strong>(SharePoint「項目の作成」等)</td><td>フローを介さず、コネクタの操作を直接ツールとして登録。手軽だがエラー処理の作り込みは弱い。</td><td>不要</td><td><span class="badge bg-ok">GA</span></td></tr>
+  <tr><td>D</td><td><strong>キャンバスアプリへのエージェント埋め込み</strong></td><td>Power Appsアプリ側にチャットを載せる(逆方向)。</td><td>必要</td><td><span class="badge bg-ng">旧方式は2026/2/2で新規追加廃止</span> 後継「M365 Copilot in canvas apps」はプレビュー</td></tr>
+  <tr><td>E</td><td><strong>エージェントからPower Appsアプリへ誘導</strong></td><td>複雑な入力画面はアプリのURLリンクを提示して誘導(Action.OpenUrl)。専用機能はなくURLリンクが実態。</td><td>必要</td><td><span class="badge bg-warn">M365 CopilotチャネルではURLが削除される場合あり・要実機検証</span></td></tr>
+</table></div>
+
+<div class="box box-ok">
+  <span class="box-title">推奨: A+B の組み合わせが「王道」</span>
+  <p>「チャットで申請内容を聞き取り → SharePointリスト(またはDataverse)に登録 → 確認メッセージを返す」という典型シナリオは、<strong>方式A(Adaptive Cardで聞き取り)+方式B(エージェントフローで登録)</strong>で全工程がMicrosoft公式ドキュメントに裏付けのある構成になります。Power Appsアプリの新規作成は不要です。</p>
+</div>
+
+<div class="box box-danger">
+  <span class="box-title">重要: 「Power Appsにエージェントを埋め込む」旧方式は選ばない</span>
+  <p>キャンバスアプリへのカスタムCopilot追加(App Copilot設定/Copilotコントロール)は、公式ドキュメントに「<strong>2026年2月2日以降、新規キャンバスアプリへの追加は廃止。既存アプリも最終的にサポート終了</strong>」と明記されています。後継の「Microsoft 365 Copilot in canvas apps」はプレビュー段階で、<strong>利用ユーザー全員にM365 Copilotライセンスが必須</strong>・読み取り中心などの制限があります。相談者が「Power Appsと連携」でこの絵を描いている場合は、方式A+Bへの転換を促してください。
+  <span class="src">出典: <a href="https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/add-custom-copilot" target="_blank" rel="noopener">Add a custom copilot to a canvas app</a> / <a href="https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/microsoft-365-copilot-canvas-app" target="_blank" rel="noopener">Add Microsoft 365 Copilot chat for app users in canvas apps (preview)</a></span></p>
+</div>
+
+<h3>2.3 それでもPower Appsが必要になるケース</h3>
+<ul>
+  <li><strong>入力項目が多い・条件分岐が複雑・添付ファイルが必須</strong>な申請画面(チャットのカードは全チャネルで<strong>ユーザーからのファイル添付不可</strong>という共通制限があります)。</li>
+  <li>一覧表示・編集・承認状況のダッシュボードなど、<strong>チャットUIに向かない画面</strong>。</li>
+  <li>この場合は「<strong>標準コネクタのみのキャンバスアプリ(E3の追加費用ゼロ範囲)</strong>を別途作り、エージェントからはURLリンクで誘導(方式E)」が現実解です。Dataverseを使うアプリにすると全利用者にPremiumライセンスが必要になる点に注意(第3章)。</li>
+</ul>
+
+<h3 id="sec2-4">2.4 公開チャネル別の機能差(フォーム/カード対応)</h3>
+<p>同じエージェントでも、公開先チャネルによってカードやメッセージの対応状況が異なります。<strong>「Teamsでは動くのにM365 Copilotでは動かない」の主因</strong>なので、設計前に必ず確認してください。</p>
+<div class="table-scroll"><table>
+  <tr><th>項目</th><th>Webサイト(WebChat)</th><th>Teams</th><th>M365 Copilot(Copilot Chat)</th></tr>
+  <tr><td>Adaptive Cardスキーマ</td><td>1.6(Action.Execute不可)</td><td><strong>1.5まで</strong></td><td>Action.Execute<strong>不可</strong>(公式明記)</td></tr>
+  <tr><td>会話開始メッセージ(挨拶)</td><td>対応</td><td>対応</td><td><span class="badge bg-ng">非対応</span>(おすすめプロンプト表示で代替)</td></tr>
+  <tr><td>画像・動画・ファイルのメッセージ送信</td><td>対応</td><td>対応</td><td><span class="badge bg-ng">非対応</span>(※Adaptive Card内の画像はOK)</td></tr>
+  <tr><td>メッセージ内の埋め込みURL</td><td>対応</td><td>対応(Teamsマニフェストの<code>validDomains</code>注意)</td><td><span class="badge bg-warn">セキュリティ上削除される場合あり</span></td></tr>
+  <tr><td>ユーザーからのファイル添付</td><td colspan="3" style="text-align:center"><strong>全チャネル不可(共通制限)</strong></td></tr>
+  <tr><td>認証必須ナレッジ(SharePoint等)</td><td>構成による</td><td><strong>1:1チャットのみ</strong>(グループチャット不可)</td><td>対応(本人のID・権限で参照)</td></tr>
+  <tr><td>カードの表示タイミング</td><td>リアルタイム</td><td>リアルタイム</td><td>応答の最後にまとめて表示(準公式情報)</td></tr>
+</table></div>
+<div class="box box-warn">
+  <span class="box-title">M365 CopilotチャネルでのAdaptive Card入力(Action.Submit)は要実機検証</span>
+  <p>公式の制限一覧には「Action.Execute不可」のみ明記されており、フォーム送信に使う<strong>Action.Submitの完全動作は明文化されていません</strong>。貴社のように業務環境がM365 Copilot Chat中心の場合は、(1) まず<strong>Teamsの1:1チャットを第一チャネル</strong>にする、(2) M365 Copilotチャネルではカードに頼らず「<strong>ツールの入力をAIが会話から自動収集する方式</strong>(5.4節の代替案)」を使う、の2段構えを推奨します。</p>
+</div>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-fundamentals-publish-channels" target="_blank" rel="noopener">Publish and deploy your agent(チャネル比較)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams" target="_blank" rel="noopener">Connect and configure an agent for Teams and Microsoft 365 Copilot</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/adaptive-cards-overview" target="_blank" rel="noopener">Adaptive Cards overview</a></p>
+
+<!-- ================================================================ -->
+<h2 id="sec3">3. ライセンス編 — 追加費用が発生する境界線の事前調査</h2>
+
+<h3>3.1 課金の仕組み(2026年時点の基礎知識)</h3>
+<ul>
+  <li>Copilot Studioの利用量は「<strong>Copilotクレジット</strong>」という単位で消費されます(2025年9月に旧「メッセージ」から改称。1パック25,000クレジット・$200/月という枠組みは実質据え置き)。</li>
+  <li>購入方法は主に2つ: <strong>クレジットパック</strong>(テナント単位・月額固定・繰越不可)と<strong>従量課金(Pay-as-you-go、$0.01/クレジット、Azureサブスクリプション経由・後払い)</strong>。</li>
+  <li><strong>最重要ルール</strong>: エージェントが「<strong>認証されたM365 Copilotライセンス保有ユーザー本人のID</strong>」で動作する社内利用の場合、主要機能のクレジット消費は「<strong>No charge(無償)</strong>」扱い(フェアユース上限あり・数値非公開)。</li>
+  <li>逆に、<strong>スケジュール起動などの自律実行(autonomous)や、E3のみユーザーの社内データ付きエージェント利用</strong>は、M365 Copilotライセンスがあってもクレジット消費(=課金原資が必要)です。</li>
+</ul>
+
+<h3>3.2 主要な消費レート(公式レート表の抜粋)</h3>
+<div class="table-scroll"><table>
+  <tr><th>機能</th><th style="width:170px">消費クレジット</th><th style="width:220px">M365 Copilot保有ユーザーの利用時</th></tr>
+  <tr><td>クラシック応答(定型トピック)</td><td>1</td><td><span class="badge bg-ok">無償</span></td></tr>
+  <tr><td>生成AI応答</td><td>2</td><td><span class="badge bg-ok">無償</span></td></tr>
+  <tr><td>エージェントアクション(ツール呼び出し等)</td><td>5</td><td><span class="badge bg-ok">無償</span></td></tr>
+  <tr><td>テナントグラフ グラウンディング(社内データ検索)</td><td>10</td><td><span class="badge bg-ok">無償</span></td></tr>
+  <tr><td><strong>エージェントフロー</strong></td><td>13/100アクション</td><td><span class="badge bg-ok">無償</span>(「エージェントがフローを呼び出すとき」トリガーの場合のみ)</td></tr>
+  <tr><td>自律起動(スケジュール等)・Computer Use</td><td>機能別レートで消費</td><td><span class="badge bg-ng">消費対象(無償にならない)</span></td></tr>
+</table></div>
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-messages-management" target="_blank" rel="noopener">Billing rates and management</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/billing-licensing" target="_blank" rel="noopener">Billing and licensing overview</a></p>
+
+<h3 id="sec3-3">3.3 追加費用ゼロ/発生の境界線(一覧表)</h3>
+<p>相談された「ライセンス超過にならないか」への回答がこの表です。<strong>#1〜#2・#5〜#6・#8・#10が「追加費用ゼロ」側、#3〜#4・#7・#9・#11が「追加費用発生」側</strong>です。</p>
+<div class="table-scroll"><table>
+  <tr><th style="width:36px">#</th><th>構成</th><th style="width:110px">追加費用</th><th>内容・根拠</th></tr>
+  <tr><td>1</td><td>Teams/M365 Copilotに公開し、<strong>M365 Copilot保有者が本人ID認証で利用</strong>(生成AI応答・エージェントフロー・Premiumコネクタツール含む)</td><td><span class="badge bg-ok">ゼロ</span></td><td>M365 Copilotライセンスの包含範囲(フェアユース内)</td></tr>
+  <tr><td>2</td><td>E3のみユーザーが「指示のみ・公開Webのみ」のエージェントを利用</td><td><span class="badge bg-ok">ゼロ</span></td><td>Copilot Chatの無償範囲</td></tr>
+  <tr><td>3</td><td><strong>E3のみユーザー</strong>が<strong>社内データ(SharePoint等)に触れる</strong>カスタムエージェントを利用</td><td><span class="badge bg-ng">発生</span></td><td>クレジット従量($0.01/クレジット)またはパック¥29,985/月が必要</td></tr>
+  <tr><td>4</td><td><strong>自律起動</strong>(スケジュール/イベントトリガー、Power Automateからの起動、Computer Use)</td><td><span class="badge bg-ng">発生</span></td><td>M365 Copilot保有者でもクレジット消費</td></tr>
+  <tr><td>5</td><td><strong>エージェントフロー</strong>(Copilot Studio内作成。Premiumコネクタ・Dataverse接続を含む)</td><td><span class="badge bg-ok">PA ライセンス不要</span></td><td>Power Automateライセンスは不要と公式FAQに明記。消費は13クレジット/100アクション(#1の条件なら無償)</td></tr>
+  <tr><td>6</td><td>Power Automateクラウドフローが<strong>標準コネクタのみ</strong></td><td><span class="badge bg-ok">ゼロ</span></td><td>E3付属のシード権</td></tr>
+  <tr><td>7</td><td>クラウドフロー(Power Automate側で作成)がPremiumコネクタ/Dataverseを使用</td><td><span class="badge bg-ng">発生</span></td><td>Power Automate Premium ¥2,248/人/月 または Process ¥22,488/フロー/月</td></tr>
+  <tr><td>8</td><td>Power Appsフォームアプリが<strong>標準コネクタのみ</strong>(SharePointリスト等)</td><td><span class="badge bg-ok">ゼロ</span></td><td>E3付属のシード権(アプリ数無制限)</td></tr>
+  <tr><td>9</td><td>Power Appsアプリが<strong>Dataverse本体/Premiumコネクタ</strong>を使用</td><td><span class="badge bg-ng">発生</span></td><td><strong>全利用者</strong>にPower Apps Premium ¥2,998/人/月(2,000席以上¥1,799)または Per App $5/人/アプリ/月</td></tr>
+  <tr><td>10</td><td>Teams内完結の<strong>Dataverse for Teams</strong>(2GB以内・標準コネクタ)構成</td><td><span class="badge bg-ok">ゼロ</span></td><td>E3付属。ただしCopilot Studio for Teamsプランは生成オーケストレーション不可・Teams公開のみの旧世代機能限定</td></tr>
+  <tr><td>11</td><td>Dataverse容量が既定超過/<strong>Managed Environments有効化</strong></td><td><span class="badge bg-ng">発生</span></td><td>DB追加¥5,997/GB/月。Managed Environments化は<strong>環境内全ユーザーにプレミアムライセンス強制</strong>(2026年3月から順守通知強化)</td></tr>
+</table></div>
+
+<div class="box box-ok">
+  <span class="box-title">貴社シナリオへの当てはめ(推奨construct)</span>
+  <ul>
+    <li><strong>追加費用ゼロで始める構成</strong>: フォーム=Adaptive Card、登録先=<strong>SharePointリスト</strong>、処理=エージェントフロー、公開=Teams、利用者=<strong>M365 Copilotライセンス保有者に限定</strong>。</li>
+    <li><strong>全社1,000名(E3のみ多数)に展開する場合</strong>: クレジット原資(パック¥29,985/月〜 or 従量課金)の予算化が必須。利用想定量は<a href="https://microsoft.github.io/copilot-studio-estimator/" target="_blank" rel="noopener">公式Usage Estimator</a>で試算し、ベンダー見積と突き合わせる。</li>
+    <li><strong>Dataverse化は「行レベルセキュリティ・厳密な型・監査が必須」になってから</strong>。その時点でPer Appプラン($5/人/月)から検討するのが定石。</li>
+  </ul>
+</div>
+
+<h3>3.4 日本円価格の一覧(税抜・年契約月額、2026年7月時点の公式ja-jpページ)</h3>
+<div class="table-scroll"><table>
+  <tr><th>品目</th><th style="width:130px">米ドル</th><th style="width:180px">日本円(税抜)</th></tr>
+  <tr><td>Microsoft 365 Copilot</td><td>$30/人/月</td><td>¥4,497</td></tr>
+  <tr><td>Copilot Studio クレジットパック(25,000クレジット)</td><td>$200/月</td><td>¥29,985</td></tr>
+  <tr><td>Copilot Studio 従量課金</td><td>$0.01/クレジット</td><td>円単価は公式非掲載(要ベンダー確認)</td></tr>
+  <tr><td>Power Apps Premium</td><td>$20/人/月($12@2,000席以上)</td><td>¥2,998(¥1,799@2,000席以上)</td></tr>
+  <tr><td>Power Apps Per App</td><td>$5/人/アプリ/月</td><td>公式ja-jp非掲載(要ベンダー確認)</td></tr>
+  <tr><td>Power Automate Premium</td><td>$15/人/月</td><td>¥2,248</td></tr>
+  <tr><td>Power Automate Process</td><td>$150/フロー/月</td><td>¥22,488</td></tr>
+  <tr><td>Dataverse Database 追加容量</td><td>$40/GB/月</td><td>¥5,997</td></tr>
+</table></div>
+<p class="src">出典: <a href="https://www.microsoft.com/ja-jp/microsoft-365-copilot/pricing/copilot-studio" target="_blank" rel="noopener">Copilot Studio料金(ja-jp)</a> / <a href="https://www.microsoft.com/ja-jp/power-platform/products/power-apps/pricing" target="_blank" rel="noopener">Power Apps料金(ja-jp)</a> / <a href="https://www.microsoft.com/ja-jp/power-platform/products/power-automate/pricing" target="_blank" rel="noopener">Power Automate料金(ja-jp)</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/powerapps-flow-licensing-faq" target="_blank" rel="noopener">Power Platform licensing FAQs</a></p>
+
+<h3>3.5 超過時に何が起きるか(強制措置)</h3>
+<ul>
+  <li>プリペイド容量の<strong>125%到達でカスタムエージェントが無効化</strong>(進行中の会話は継続)。</li>
+  <li>エージェントフローは容量枯渇時点で<strong>新規実行がブロック</strong>。ただし<strong>M365 Copilotライセンスユーザー起因の実行と、作成中のテスト実行は対象外</strong>(公式明記)。</li>
+  <li>従量課金(PAYG)を併用設定しておけば強制措置は回避可能(=上限なしの後払いになるため予算管理は必要)。</li>
+</ul>
+
+<h3>3.6 ベンダー(リセラー)確認チェックリスト</h3>
+<p>以下は公式ドキュメントだけでは確定できない項目です。<strong>見積依頼時にそのまま質問as-isで渡せる形</strong>にしています。</p>
+<ol>
+  <li>M365 Copilotライセンス包含分(No charge)の<strong>フェアユース上限</strong>の目安値(公式非公開)。</li>
+  <li><strong>自律起動エージェント</strong>の実効消費レート(2025年の「自律アクション=25メッセージ」区分は現行レート表に存在せず機能別レートに再編。見積の妥当性確認)。</li>
+  <li>クレジットパックを買わず<strong>従量課金のみ</strong>の場合の「エージェント文脈内クラウドフロー使用権」の有無。</li>
+  <li>Power Apps Per App/Power Apps従量課金/Copilot Studio従量課金の<strong>日本円確定単価</strong>(EA/CSP実売価格)。</li>
+  <li>自社テナントの<strong>Dataverse既定容量の実値</strong>(Learn FAQは5GB、ライセンスガイドMay 2026は15GBと不整合あり。契約上の正はProduct Terms)。</li>
+  <li>キャンバスアプリへの旧埋め込み廃止(2026/2)後の<strong>推奨構成とその課金チャネル区分</strong>。</li>
+</ol>
+
+<!-- ================================================================ -->
+<h2 id="sec4">4. 環境ガバナンス編 — 棚卸し(調査)と作成で依頼すべき権限</h2>
+
+<h3>4.1 現状の整理: グローバル閲覧者で何ができるか</h3>
+<div class="box box-info">
+  <span class="box-title">原則と例外(2026年7月時点)</span>
+  <ul>
+    <li><strong>原則</strong>: Entra公式ドキュメントに「Global ReaderはPower Platform管理センターでは未サポート」と明記。容量・課金・テナント設定・DLP等の管理ページは<strong>読み取りでも閲覧不可</strong>が原則。</li>
+    <li><strong>例外(重要)</strong>: 2026年2月GAの「<strong>Power Platformインベントリ</strong>」(管理センターの[管理]&gt;[インベントリ])は、対応ロール表に<strong>Global Reader=全インベントリリソース閲覧可</strong>と明記。<strong>棚卸しの主目的はこの機能で達成可能</strong>。</li>
+    <li>読み取り専用のPPAC管理ロール(Power Platform reader)はプレビュー段階で、<strong>管理画面(UX)への適用は未完成</strong>と公式明記。つまり「読み取り専用の管理者ロール」はまだ選べない。</li>
+  </ul>
+  <span class="src">出典: <a href="https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference" target="_blank" rel="noopener">Entra組み込みロール(Global Reader)</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/power-platform-inventory" target="_blank" rel="noopener">Power Platform inventory</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/security/role-based-access-control" target="_blank" rel="noopener">Power Platform RBAC(プレビュー)</a></span>
+</div>
+
+<h3 id="sec4-2">4.2 フェーズ1: 棚卸し(調査)— 今日からの実施手順</h3>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">1</div><div class="step-title">インベントリで全量を取得する(権限依頼不要・今日から可能)</div></div>
+  <div class="step-body">
+    <ol>
+      <li>ブラウザで <a href="https://admin.powerplatform.microsoft.com" target="_blank" rel="noopener">Power Platform管理センター</a>(admin.powerplatform.microsoft.com)に現在のアカウントでサインイン。</li>
+      <li>左メニューの <strong>[管理(Manage)] &gt; [インベントリ(Inventory)]</strong> を開く。</li>
+      <li>リソース種別(<strong>環境/アプリ/フロー/エージェント/環境グループ</strong>)ごとに一覧を表示。下書きのエージェント、クラウドフロー・エージェントフロー、キャンバス/モデル駆動アプリまで含まれる。</li>
+      <li>フィルター・列カスタマイズで必要項目を表示し、<strong>[Excelにエクスポート]</strong> で保存(これが棚卸しの一次資料)。</li>
+      <li>エージェントの詳細メタデータ(作成者・最終発行日時・展開チャネル・認証方式)は <strong>[管理] &gt; [Copilot Studio]</strong> のエージェントインベントリでも確認可能。</li>
+    </ol>
+    <div class="box box-warn" style="margin-bottom:0">
+      <span class="box-title">インベントリの既知の制限(公式明記)</span>
+      <ul>
+        <li>フローの「所有者」列は<strong>作成者</strong>を表示(所有者変更が反映されない)。エージェントは「更新日時」列が機能しない。</li>
+        <li>クラシックチャットボットは含まれない([管理]&gt;[Copilot Studio]&gt;[クラシックチャットボット]で別途確認)。</li>
+        <li>未発行のモデル駆動アプリは非掲載。UI検索は表示中の最大1,000件が対象。</li>
+        <li>「<strong>最終利用日時</strong>」列は存在しない(利用状況は分析ページ等で補完が必要=管理者ロールが要る)。</li>
+        <li>Azure Resource Manager向け条件付きアクセス(MFA要求)によりロードに失敗する既知事象あり(その場合はCAポリシー確認を管理者に依頼)。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">2</div><div class="step-title">棚卸しで記録する項目(チェックリスト)</div></div>
+  <div class="step-body">
+    <div class="table-scroll"><table>
+      <tr><th>取得項目</th><th>取得手段</th><th style="width:150px">Global Readerで可</th></tr>
+      <tr><td>環境名/環境ID/種別(Default・Production・Sandbox・Developer・Trial)/リージョン</td><td>インベントリ(環境)</td><td><span class="badge bg-ok">可</span></td></tr>
+      <tr><td>環境ごとのアプリ数・フロー数・エージェント数(野良環境の特定)</td><td>インベントリのフィルター+件数</td><td><span class="badge bg-ok">可</span></td></tr>
+      <tr><td>所有者不在(退職者)リソース</td><td>インベントリ「所有者」フィルター</td><td><span class="badge bg-ok">可</span></td></tr>
+      <tr><td>リソース単位のコネクタ使用状況(Premiumコネクタ利用の発見)</td><td>インベントリのコネクタ列(プレビュー)</td><td><span class="badge bg-ok">可</span></td></tr>
+      <tr><td>エージェントの発行状態・チャネル・認証方式</td><td>Copilot Studioエージェントインベントリ</td><td><span class="badge bg-ok">可</span></td></tr>
+      <tr><td>DLPポリシー定義と適用環境</td><td>PPACポリシーページ/PowerShell <code>Get-DlpPolicy</code></td><td><span class="badge bg-ng">不可(管理者ロール要)</span></td></tr>
+      <tr><td>容量消費(Dataverse DB/File/Log、環境別内訳)</td><td>PPAC容量ページ</td><td><span class="badge bg-ng">不可の可能性大(要実機確認)</span></td></tr>
+      <tr><td>テナント設定(環境作成の制限有無 等)</td><td>PPAC[管理]&gt;[テナント設定]</td><td><span class="badge bg-ng">不可(管理者ロール要)</span></td></tr>
+      <tr><td>アプリ・フローの利用状況(最終利用)</td><td>分析ページ/監査ログ</td><td><span class="badge bg-ng">不可(管理者ロール要)</span></td></tr>
+    </table></div>
+    <p style="margin-bottom:0">※ CoE Starter Kitは<strong>2026年2月に月次更新が停止</strong>し積極的メンテナンス終了。Microsoftは後継としてネイティブのインベントリ機能・Inventory APIを推奨しているため、<strong>今回の棚卸しで新規導入はしない</strong>こと。</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-head"><div class="step-num">3</div><div class="step-title">見えない部分(容量・DLP・テナント設定)の権限を依頼する</div></div>
+  <div class="step-body">
+    <p>上表の「不可」項目を確認する段階で、<strong>Power Platform管理者(Power Platform Administrator)ロールの期限付き付与</strong>を依頼します。ポイント:</p>
+    <ul>
+      <li>依頼先は<strong>Entraロールを管理できる管理者</strong>(特権ロール管理者/グローバル管理者)。</li>
+      <li>このロールは<strong>ユーザーへの直接割り当てが必須</strong>(セキュリティグループ経由の継承は未サポート)。</li>
+      <li><strong>Entra PIM(Privileged Identity Management)による時間制限付きアクティブ化に対応</strong>。PIMが使える契約(Entra ID P2等)なら「棚卸し期間中のみ・都度アクティブ化」を依頼するのが最も安全。<strong>E3標準にはPIMが含まれない</strong>ため、PIM がない場合は「付与期限と返却日を明記した手動付与」を依頼文に書く。</li>
+      <li>なお現在の仕様では、Power Platform管理者になっても<strong>各環境のSystem Administratorロールは自動付与されない</strong>(必要時に自己昇格の操作を行う。操作は監査ログに記録される)。</li>
+    </ul>
+    <div class="mail"><strong>【依頼文例1: 調査(棚卸し)フェーズ】</strong>
+
+件名: Power Platform環境棚卸しのための一時的な管理者ロール付与のお願い
+
+・依頼内容: 私のアカウント(______@______)に Entra ID の「Power Platform 管理者」ロールの付与
+・目的: 全社Power Platform環境の棚卸し(容量消費・DLPポリシー・テナント設定・利用状況の確認)
+・範囲: テナント全体(読み取り確認が主目的。設定変更は棚卸し報告後に別途承認を得て実施)
+・期間: 付与日から4週間(PIM利用可能な場合は都度アクティブ化での運用を希望)。完了後は返却します
+・理由: 現在のグローバル閲覧者ロールでは、管理センターのインベントリ(環境・アプリ・フロー・エージェント一覧)は閲覧できるものの、容量・DLPポリシー・テナント設定が確認できないため。
+  読み取り専用のPower Platform管理ロールは2026年7月時点でGAされていません
+  (参考: https://learn.microsoft.com/en-us/power-platform/admin/security/role-based-access-control )
+・補足: 本ロールはグループ経由での付与に未対応のため、アカウントへの直接割り当てをお願いします</div>
+  </div>
+</div>
+
+<h3 id="sec4-3">4.3 フェーズ2: 作成 — 実装のために依頼する内容</h3>
+<p>棚卸し完了後、実装に進む段階での依頼は「<strong>環境</strong>」「<strong>ロール</strong>」「<strong>ライセンス</strong>」の3点セットです。</p>
+<div class="table-scroll"><table>
+  <tr><th style="width:170px">依頼先</th><th>依頼内容</th><th style="width:160px">範囲/期間</th></tr>
+  <tr><td>Power Platform管理者</td><td><strong>開発用Sandbox環境の新設</strong>: リージョン=日本(Japan)、<strong>Dataverseあり(Copilot Studioに必須)</strong>、セキュリティグループ=開発メンバー用グループ、全社DLPポリシー適用。<br>※本番公開時はDefault環境ではなく<strong>専用のProduction環境</strong>を使うのが公式推奨</td><td>新規環境1つ/開発期間</td></tr>
+  <tr><td>Power Platform管理者<br>(または対象環境のSystem Administrator)</td><td>対象環境で開発メンバーに <strong>Environment Maker</strong>+<strong>agent author(エージェント作成者)</strong>セキュリティロールを付与。環境構築リード1名には <strong>System Administrator</strong>。<br>※アクセスのない環境では、最初のエージェント作成(Copilot Studioソリューションのインストール)をSystem Administratorが行う必要あり</td><td>当該環境のみ/開発期間</td></tr>
+  <tr><td>M365課金管理者<br>(ライセンス担当)</td><td><strong>Copilot Studioテナントライセンス</strong>(クレジットパック または 従量課金のAzure連携設定)の手配+開発メンバーへの <strong>Copilot Studio User License</strong>($0のユーザーライセンス)割り当て。<br>※エージェントの「利用者」側には特別なライセンス不要(課金は第3章の消費ルールに従う)</td><td>テナント/個人</td></tr>
+  <tr><td>Power Platform管理者(任意・推奨)</td><td>テナント設定で<strong>環境作成を「特定の管理者のみ」に制限</strong>(野良環境の再発防止)</td><td>テナント/恒久</td></tr>
+</table></div>
+
+<div class="box box-danger">
+  <span class="box-title">Managed Environments化は安易に選ばない</span>
+  <p>環境を「Managed Environments」にすると、ガバナンス機能が強化される一方、<strong>その環境の全アクティブユーザーにプレミアムライセンス(スタンドアロンPower Apps/Power Automate等)が必要</strong>になります。順守の強制通知は2026年3月から管理者向け、2026年6月からエンドユーザー向けに展開中です。E3中心の貴社では、対象ユーザー数×¥2,998/月のコスト試算をしてから判断してください。
+  <span class="src">出典: <a href="https://learn.microsoft.com/en-us/power-platform/admin/managed-environment-licensing" target="_blank" rel="noopener">Managed Environments licensing</a></span></p>
+</div>
+
+<div class="mail"><strong>【依頼文例2: 作成フェーズ】</strong>
+
+件名: Copilot Studioエージェント開発のための環境・ロール・ライセンス手配のお願い
+
+1. 環境の新設(依頼先: Power Platform管理者)
+  ・種別: Sandbox/リージョン: 日本/Dataverse: あり(Copilot Studio利用に必須)
+  ・セキュリティグループ: (開発メンバー用グループ名)
+  ・DLPポリシー: 全社標準ポリシーを適用
+2. ロール付与(依頼先: 同上。対象環境: 上記1の環境のみ)
+  ・開発メンバー(_____、_____): Environment Maker+agent author
+  ・環境構築リード(_____): System Administrator
+  ・期間: 開発期間中(終了時に棚卸しのうえ返却)
+3. ライセンス(依頼先: ライセンス担当)
+  ・Copilot Studioテナントライセンス(クレジットパック1つ または 従量課金設定)
+  ・開発メンバーへの Copilot Studio User License 割り当て
+  ・参考: 利用者側の追加ライセンスは不要。消費課金の考え方は添付の調査資料第3章を参照</div>
+
+<p class="src">出典: <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/environments-first-run-experience" target="_blank" rel="noopener">Copilot Studioの環境と初回利用</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-licensing" target="_blank" rel="noopener">Copilot Studioライセンス割り当て</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/use-service-admin-role-manage-tenant" target="_blank" rel="noopener">サービス管理者ロール</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/control-environment-creation" target="_blank" rel="noopener">環境作成の制御</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/create-environment" target="_blank" rel="noopener">環境の作成</a></p>
+
+<!-- ================================================================ -->
+<h2 id="sec5">5. 実装手順編 — 自分で作れるステップバイステップ</h2>
+
+<p>ここからは、典型シナリオ「<strong>チャットで申請内容を聞き取り → SharePointリストに登録 → 確認メッセージを返す</strong>」を、初めての人でも再現できる粒度で説明します。読み方のコツ: <strong>各Stepの最後にある「つまずいたら」と、紫色の「Copilotに聞く」ボックス</strong>を活用してください。</p>
+
+<div class="box box-copilot">
+  <span class="box-title">作成中に不明点が出たら: Microsoft 365 Copilotに聞く</span>
+  <p>本書で網羅しきれない画面差異(UIは頻繁に変わります)や英語ドキュメントの読解は、<strong>M365 Copilot(Copilot Chat)に画面の状況を伝えて質問する</strong>のが最短です。質問のコツは「①今どの画面にいるか ②何をしたいか ③何が表示されている/されていないか」の3点を書くこと。例:</p>
+  <ul style="margin-bottom:0">
+    <li>「Copilot Studioでエージェントフローを作っています。『エージェントに応答する』アクションで非同期応答をオフにする設定はどこにありますか。手順を日本語で教えて」</li>
+    <li>「Adaptive CardのJSONで、テキスト入力2つと選択肢1つと送信ボタンを持つスキーマ1.5のカードを書いて」</li>
+    <li>「ツールの一覧に作ったフローが表示されません。考えられる原因を確認手順つきで列挙して」</li>
+  </ul>
+</div>
+
+<h3 id="sec5-0">Step 0. 事前準備チェックリスト</h3>
+<ul>
+  <li>☐ 対象環境(Dataverse付き)が用意され、自分に <strong>Environment Maker+agent author</strong> ロールがある(4.3節)</li>
+  <li>☐ <strong>Copilot Studio User License</strong> が自分に割り当てられている</li>
+  <li>☐ 登録先の<strong>SharePointサイトへの編集権限</strong>がある</li>
+  <li>☐ <a href="https://copilotstudio.microsoft.com" target="_blank" rel="noopener">copilotstudio.microsoft.com</a> にサインインし、右上の<strong>環境スイッチャーで対象環境を選択</strong>できる(表示されない環境はDataverseなし、または権限不足)</li>
+</ul>
+
+<!-- Step 1 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">1</div><div class="step-title">登録先のSharePointリストを作る</div></div>
+  <div class="step-body">
+    <ol>
+      <li>SharePointの対象サイトで <strong>[新規] &gt; [リスト]</strong> &gt; [空白のリスト]。名前は例: <code>申請受付リスト</code>。</li>
+      <li>列を追加する。例: <code>申請者名</code>(1行テキスト)/<code>申請種別</code>(選択肢: 備品購入・出張・その他)/<code>申請内容</code>(複数行テキスト)/<code>希望日</code>(日付)。</li>
+      <li>リストのURL(<code>https://〜.sharepoint.com/sites/サイト名</code>)を控えておく。</li>
+    </ol>
+    <div class="box box-info" style="margin-bottom:0"><span class="box-title">なぜSharePointか</span>SharePointは<strong>標準コネクタ</strong>のため追加ライセンス不要(第3章 #8)。既存の運用にも馴染みやすく、最初の1本に最適です。行レベルの厳密なアクセス制御や監査が必要になったらDataverse移行を検討します(その際は第3章 #9の費用が発生)。</div>
+  </div>
+</div>
+
+<!-- Step 2 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">2</div><div class="step-title">エージェントフローを作る(データ登録の処理)</div></div>
+  <div class="step-body">
+    <p><strong>Copilot Studioの中で</strong>Power Automateフローを作ります(Power Automateの画面に行く必要はありません)。</p>
+    <ol>
+      <li>Copilot Studio左メニュー <strong>[エージェント]</strong> &gt; 対象エージェントを開く。</li>
+      <li>上部メニューの <strong>[フロー]</strong>(新しい画面では<strong>[ワークフロー]</strong>)&gt; <strong>[新規]</strong> でフローデザイナーを開く。</li>
+      <li>先頭のトリガー「<strong>エージェントがフローを呼び出すとき(When an agent calls the flow)</strong>」を選択し、<strong>[入力の追加]</strong> でエージェントから受け取る値を定義する。今回の例では: <code>申請者名</code>(テキスト)/<code>申請種別</code>(テキスト)/<code>申請内容</code>(テキスト)/<code>希望日</code>(テキスト)。</li>
+      <li>トリガーの下の <strong>[+] &gt; [アクションの追加]</strong> &gt; 検索欄に「SharePoint」&gt; <strong>[項目の作成(Create item)]</strong> を選択。
+        <ul>
+          <li>接続を求められたら自分のアカウントで新規接続を作成。</li>
+          <li>[サイトのアドレス]=Step 1のサイト、[リスト名]=<code>申請受付リスト</code>。</li>
+          <li>各列の入力欄をクリックし、<strong>動的なコンテンツ(稲妻アイコン)</strong>からトリガーの入力(申請者名 など)を割り当てる。</li>
+        </ul>
+      </li>
+      <li>末尾の「<strong>エージェントに応答する(Respond to the agent)</strong>」アクションに <strong>[出力の追加]</strong> で戻り値を定義。例: <code>登録番号</code>(テキスト)に、動的なコンテンツから「項目の作成」の <code>ID</code> を割り当てる。</li>
+      <li>「エージェントに応答する」を選択 &gt; <strong>[設定] &gt; [ネットワーク] &gt; 非同期応答(Asynchronous response)を「オフ」</strong>にする(オンのままだとエージェントに結果が返りません)。</li>
+      <li><strong>[保存]</strong> し、続けて必ず <strong>[公開(Publish)]</strong> する。</li>
+      <li>デザイナーの <strong>[テスト]</strong> で試し実行し、SharePointリストに行が追加されることを確認する(<strong>デザイナー/テストチャットからのテスト実行はクレジット消費なし</strong>)。</li>
+    </ol>
+    <div class="box box-danger" style="margin-bottom:0">
+      <span class="box-title">初心者が最もつまずく「フローの4要件」(これを外すとツール一覧に出ない/動かない)</span>
+      <ol style="margin-bottom:0">
+        <li>トリガーが「<strong>エージェントがフローを呼び出すとき</strong>」であること(通常のボタン/スケジュールトリガーは不可)</li>
+        <li>末尾に「<strong>エージェントに応答する</strong>」アクションがあること</li>
+        <li>そのアクションの<strong>非同期応答がオフ</strong>であること</li>
+        <li><strong>公開済み(Published)</strong>であること+<strong>100秒以内</strong>に応答すること</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- Step 3 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">3</div><div class="step-title">フローをエージェントの「ツール」として追加する</div></div>
+  <div class="step-body">
+    <ol>
+      <li>エージェントの <strong>[ツール]</strong> タブ &gt; <strong>[ツールの追加]</strong>。</li>
+      <li>種類で <strong>[フロー]</strong> を選び、Step 2のフローを一覧から選択(<strong>一覧に出ない場合はStep 2の4要件を再確認</strong>)。</li>
+      <li><strong>[追加して構成]</strong> をクリック。</li>
+      <li>構成パネルで「<strong>説明(Description)</strong>」を具体的に書く。例: 「ユーザーの申請(申請者名・申請種別・申請内容・希望日)をSharePointの申請受付リストに登録し、登録番号を返す」。
+        <div class="box box-info" style="margin:8px 0 0"><span class="box-title">説明文が品質を決める</span>生成オーケストレーション(エージェントの頭脳)は、<strong>この説明文を読んで「いつこのツールを使うか」を判断</strong>します。曖昧に書くと呼ばれません。</div>
+      </li>
+      <li>入力パラメータは既定の「<strong>AIで動的に入力(Dynamically fill with AI)</strong>」のままでOK。エージェントが会話から自動で値を拾い、<strong>足りない項目は自動で質問してくれます</strong>。</li>
+      <li>[完了時の応答]で「特定の応答を送信する」を選び、「申請を受け付けました。登録番号: {登録番号}」のように変数を挿入 &gt; <strong>[保存]</strong>。</li>
+    </ol>
+  </div>
+</div>
+
+<!-- Step 4 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">4</div><div class="step-title">Adaptive Cardでフォーム画面を作る(トピック内)</div></div>
+  <div class="step-body">
+    <p>Step 3の「AIによる聞き取り」だけでも動きますが、<strong>入力欄が並んだフォームで一度に入力してほしい場合</strong>はAdaptive Cardを使います。</p>
+    <ol>
+      <li>エージェントの <strong>[トピック]</strong> タブ &gt; <strong>[トピックを追加] &gt; [最初から作成]</strong>。名前: 例 <code>申請受付</code>。トリガーフレーズに「申請したい」「申請受付」などを登録。</li>
+      <li>ノードの下の <strong>[+](ノードの追加)</strong> &gt; <strong>[アダプティブカードで質問する(Ask with Adaptive Card)]</strong> を選択。</li>
+      <li>ノードの <strong>[…] &gt; [プロパティ]</strong> &gt; <strong>[アダプティブカードの編集]</strong> でデザイナーを開き、下のJSONサンプルを<strong>カードペイロードエディターに貼り付け</strong>る(画面部品のドラッグ&ドロップでも作成可)。</li>
+      <li><strong>[保存]</strong> すると、カード内の各入力の <code>id</code> に対応した<strong>出力変数が自動生成</strong>される(例: <code>applicantName</code> など)。</li>
+      <li>その下に <strong>[+] &gt; [ツールの追加]</strong> でStep 2のフローを選び、入力パラメータにカードの出力変数を割り当てる。</li>
+      <li>最後に <strong>[メッセージを送信する]</strong> ノードで「申請を受け付けました。登録番号: {フローの戻り値}」を表示。</li>
+    </ol>
+<pre><span class="cm">// Adaptive Card サンプル(スキーマ1.5 = Teams対応。そのまま貼り付け可)</span>
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    { "type": "TextBlock", "text": "申請フォーム", "weight": "Bolder", "size": "Medium" },
+    { "type": "Input.Text", "id": "applicantName", "label": "申請者名", "isRequired": true, "errorMessage": "申請者名を入力してください" },
+    { "type": "Input.ChoiceSet", "id": "requestType", "label": "申請種別", "isRequired": true,
+      "choices": [
+        { "title": "備品購入", "value": "備品購入" },
+        { "title": "出張", "value": "出張" },
+        { "title": "その他", "value": "その他" }
+      ]
+    },
+    { "type": "Input.Text", "id": "requestDetail", "label": "申請内容", "isMultiline": true },
+    { "type": "Input.Date", "id": "preferredDate", "label": "希望日" }
+  ],
+  "actions": [
+    { "type": "Action.Submit", "title": "送信", "data": { "actionSubmitId": "requestForm" } }
+  ]
+}</pre>
+    <div class="box box-warn">
+      <span class="box-title">カードの重要仕様(公式明記)</span>
+      <ul style="margin-bottom:0">
+        <li>入力を受け付けるカードには<strong>Action.Submit(送信ボタン)が最低1つ必須</strong>。</li>
+        <li>スキーマはWebチャット=1.6まで、<strong>Teams=1.5まで</strong>。Teams公開を想定するなら1.5で作る。</li>
+        <li>プロパティでJSONを<strong>Power Fx数式に切り替えると元に戻せない</strong>(変数埋め込みをしたい場合は、切替前にJSONの控えを保存)。</li>
+        <li>変数が正しく生成されない場合はプロパティの<strong>[スキーマの編集(Edit Schema)]</strong>で手動修正。</li>
+      </ul>
+    </div>
+    <div class="box box-info" style="margin-bottom:0">
+      <span class="box-title">代替案(M365 Copilot Chatが主戦場の場合)</span>
+      M365 CopilotチャネルではAction.Submitの完全動作が公式に明文化されていません(2.4節)。その場合はこのStep 4を省略し、<strong>Step 3の「AIで動的に入力」に聞き取りを任せる構成</strong>(カードなし・対話形式)にすると、チャネル差異の影響を受けにくくなります。
+    </div>
+  </div>
+</div>
+
+<!-- Step 5 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">5</div><div class="step-title">テストする</div></div>
+  <div class="step-body">
+    <ol>
+      <li>画面右の<strong>テストチャット</strong>で「申請したい」と入力し、①カードが表示される ②送信でフローが動く ③SharePointに行が入る ④登録番号が返る、を確認。</li>
+      <li>意図的に変な値(空欄・長文・絵文字)を送り、エラー時の挙動も確認。</li>
+      <li>フローの実行履歴はフローデザイナーの実行履歴画面で確認できる(失敗時は赤い×のアクションを開くと原因が見える)。</li>
+    </ol>
+    <p style="margin-bottom:0">※ テストチャットからの実行は<strong>Copilotクレジットを消費しません</strong>(公式明記)。安心して試行錯誤してください。</p>
+  </div>
+</div>
+
+<!-- Step 6 -->
+<div class="step">
+  <div class="step-head"><div class="step-num">6</div><div class="step-title">公開する(まずTeams、次にM365 Copilot)</div></div>
+  <div class="step-body">
+    <ol>
+      <li>エージェント右上の <strong>[公開]</strong> を実行(公開しないとチャネルに反映されません。<strong>修正のたびに再公開が必要</strong>)。</li>
+      <li><strong>[チャネル]</strong> タブ &gt; <strong>[Teams + Microsoft 365 Copilot]</strong> を選択して接続。</li>
+      <li>展開方法を選ぶ:
+        <ul>
+          <li><strong>自分でテスト</strong>: 「Teamsで表示」から自分のTeamsに追加して動作確認。</li>
+          <li><strong>組織全体に展開</strong>: 「組織向けに表示(Built for your org)」への掲載は<strong>管理者承認が必要</strong>(Teams管理センター/M365管理センターでの承認作業を管理者に依頼)。</li>
+        </ul>
+      </li>
+      <li>認証は既定の「<strong>Microsoftで認証する(Authenticate with Microsoft)</strong>」のままにする(Teams/M365 Copilotで自動的にEntra IDシングルサインオンが働き、SharePointへは<strong>利用者本人の権限</strong>でアクセスされる)。</li>
+      <li>M365 Copilot(Copilot Chat)側でも使う場合は、2.4節のチャネル制約(挨拶メッセージ非対応・カード表示タイミング等)を利用者に周知する。</li>
+    </ol>
+    <div class="box box-info" style="margin-bottom:0"><span class="box-title">管理者への依頼が要る場面</span>①組織全体への公開承認 ②Teams管理センターの「Power PlatformアプリのTeams追加許可」設定 ③(生成AI機能で必要になった場合)地域間データ移動の有効化。棚卸しで判明した管理体制に合わせて、4.3節の依頼文例に追記してください。</div>
+  </div>
+</div>
+
+<h3 id="sec5-8">5.8 トラブルシューティング早見表</h3>
+<div class="table-scroll"><table>
+  <tr><th style="width:280px">症状</th><th>原因と対処</th></tr>
+  <tr><td>ツール追加の一覧に作ったフローが出ない</td><td>Step 2の4要件のどれかを満たしていない。特に「公開し忘れ」「トリガー種別違い」が頻出。<strong>エージェントと同じ環境</strong>で作っているかも確認。</td></tr>
+  <tr><td>フローがタイムアウトする</td><td>応答は<strong>100秒以内</strong>の制限。承認待ちなど長時間処理はフロー内で完結させず、「受付だけ返してあとから通知」構成に変える。</td></tr>
+  <tr><td>カードの入力値が変数に入らない</td><td>カードJSONの<code>id</code>と自動生成変数の対応を確認。プロパティの[スキーマの編集]で修正。連続でカードを出す場合はSubmitのdataに一意ID(例: <code>actionSubmitId</code>)を入れる。</td></tr>
+  <tr><td>Teamsでカードのボタンが警告になる(URLを開くとき)</td><td>Teamsマニフェストの<code>validDomains</code>に対象ドメインがないため。「URLは信頼できないコンテンツにつながる可能性」警告はTeams仕様。</td></tr>
+  <tr><td>M365 Copilotでカード/画像/挨拶が出ない</td><td>チャネル制限(2.4節)。カード前提の設計をやめ、ツールのAI聞き取り方式へ切替。</td></tr>
+  <tr><td>Dataverseナレッジ追加でエラー</td><td>環境で<strong>Dataverse search(Dataverse検索)の有効化</strong>が必要(管理者設定)。認証が「Microsoftで認証する」以外だとDataverseナレッジは使用不可。</td></tr>
+  <tr><td>SharePoint登録が権限エラー</td><td>フローの接続アカウント(またはエンドユーザー)にリストへの<strong>編集権限</strong>があるか確認。ナレッジ参照は最低Read権限。</td></tr>
+  <tr><td>環境スイッチャーに目的の環境が出ない</td><td>その環境に<strong>Dataverseがない</strong>か、自分にロールがない。4.3節の依頼を実施。「Microsoft 365 Copilot Chat」という名前の環境は課金管理用で<strong>エージェント構築禁止</strong>(表示されない仕様)。</td></tr>
+</table></div>
+
+<div class="box box-copilot">
+  <span class="box-title">それでも解決しないとき(調べ方の型)</span>
+  <ol style="margin-bottom:0">
+    <li><strong>M365 Copilotに聞く</strong>: 「Copilot Studioで(症状)。画面には(表示内容)。原因の切り分け手順を教えて」</li>
+    <li><strong>公式ドキュメントで確認</strong>: 第7章のリンク集から該当ページへ(UIより本文が正)。</li>
+    <li><strong>コミュニティ</strong>: <a href="https://community.powerplatform.com/" target="_blank" rel="noopener">Power Platform Community</a> / <a href="https://learn.microsoft.com/en-us/answers/" target="_blank" rel="noopener">Microsoft Q&amp;A</a> で症状を英語検索すると解決例が見つかりやすい。</li>
+  </ol>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec6">6. 不明事項・要検証一覧(正直な限界の明示)</h2>
+<p>本書は2026年7月時点の公式ドキュメントに基づきますが、以下は<strong>公式に明文化されていない/実機・ベンダー確認が必要</strong>な事項です。手順書として利用する際は、ここを潰してから全社展開してください。</p>
+<div class="table-scroll"><table>
+  <tr><th style="width:60px">区分</th><th>項目</th><th style="width:220px">確認方法</th></tr>
+  <tr><td>実機</td><td>M365 CopilotチャネルでのAdaptive Card入力(Action.Submit)の完全動作</td><td>テスト用エージェントで実機検証(5.4節の代替案を準備)</td></tr>
+  <tr><td>実機</td><td>Global Readerで容量ページ・ライセンス消費ページが見えるか(原則から見えない可能性大)</td><td>PPACに現アカウントでサインインして確認</td></tr>
+  <tr><td>実機</td><td>「agent author」ロールの日本語表記(環境のソリューションバージョンで表示が異なる可能性)</td><td>対象環境の[設定]&gt;[ユーザーとアクセス許可]&gt;[セキュリティロール]で確認</td></tr>
+  <tr><td>実機</td><td>条件付きアクセス(MFA)によるインベントリのロード失敗の有無</td><td>初回アクセスで確認。失敗時はCAポリシー確認を管理者へ依頼</td></tr>
+  <tr><td>ベンダー</td><td>M365 Copilot包含分のフェアユース上限/自律起動の実効消費レート/従量課金のみ運用時のクラウドフロー使用権/円単価各種/テナント既定Dataverse容量(5GB・15GB不整合)</td><td>3.6節のチェックリストをそのままリセラーへ送付</td></tr>
+  <tr><td>ウォッチ</td><td>キャンバスアプリ旧埋め込みの既存アプリ停止時期(「limited time」のみ)/後継機能のGA時期/PPAC読み取り専用ロールのGA時期/新ワークフロー体験(プレビュー)の仕様変更</td><td>月次でMicrosoft Learnのリリースノート確認</td></tr>
+</table></div>
+
+<!-- ================================================================ -->
+<h2 id="sec7">7. 出典(Microsoft公式ドキュメント)</h2>
+<h4>連携方式・実装</h4>
+<ul>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/adaptive-cards-overview" target="_blank" rel="noopener">Adaptive Cards overview</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/authoring-ask-with-adaptive-card" target="_blank" rel="noopener">Ask with Adaptive Cards</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/advanced-flow" target="_blank" rel="noopener">Use agent flows with your agent</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/flow-agent" target="_blank" rel="noopener">Add an agent flow as a tool</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/flow-designer" target="_blank" rel="noopener">Edit and manage your agent flow</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/workflows-experience/flows-overview" target="_blank" rel="noopener">Workflows overview</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/add-tools-custom-agent" target="_blank" rel="noopener">Add tools to custom agents</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/advanced-connectors" target="_blank" rel="noopener">Use connectors in Copilot Studio agents</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/knowledge-add-sharepoint" target="_blank" rel="noopener">Add SharePoint as a knowledge source</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/knowledge-add-dataverse" target="_blank" rel="noopener">Add Dataverse tables as a knowledge source</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/add-custom-copilot" target="_blank" rel="noopener">Add a custom copilot to a canvas app(非推奨化の告知)</a> / <a href="https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/microsoft-365-copilot-canvas-app" target="_blank" rel="noopener">M365 Copilot chat in canvas apps (preview)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-fundamentals-publish-channels" target="_blank" rel="noopener">Publish and deploy your agent</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams" target="_blank" rel="noopener">Teams / M365 Copilotチャネル</a> / <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/known-issues" target="_blank" rel="noopener">Known Issues in M365 Copilot Extensibility</a></li>
+</ul>
+<h4>ライセンス・課金</h4>
+<ul>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-messages-management" target="_blank" rel="noopener">Billing rates and management(消費レート)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/billing-licensing" target="_blank" rel="noopener">Billing and licensing overview</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/flows-faqs" target="_blank" rel="noopener">Agent flows FAQ</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-licensing-subscriptions" target="_blank" rel="noopener">Get access to Copilot Studio</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-licensing" target="_blank" rel="noopener">ライセンス割り当て</a></li>
+  <li><a href="https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/bade/documents/products-and-services/en-us/bizapps/Microsoft-Copilot-Studio-Licensing-Guide-May-2026-PUB.pdf" target="_blank" rel="noopener">Copilot Studio Licensing Guide May 2026(公式PDF)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/powerapps-flow-licensing-faq" target="_blank" rel="noopener">Power Platform licensing FAQs</a> / <a href="https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/cost-considerations" target="_blank" rel="noopener">Cost considerations for Copilot extensibility</a> / <a href="https://learn.microsoft.com/en-us/copilot/microsoft-365/pay-as-you-go/meters" target="_blank" rel="noopener">M365 Copilot Pay-as-you-go meters</a></li>
+  <li><a href="https://microsoft.github.io/copilot-studio-estimator/" target="_blank" rel="noopener">Copilot Studio Usage Estimator(公式試算ツール)</a></li>
+</ul>
+<h4>ガバナンス・権限</h4>
+<ul>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/power-platform-inventory" target="_blank" rel="noopener">Power Platform inventory(2026年2月GA・Global Reader対応)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-agent-inventory" target="_blank" rel="noopener">Copilot Studioエージェントインベントリ</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/permissions-reference" target="_blank" rel="noopener">Entra組み込みロール(Global Readerの制限)</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/security/role-based-access-control" target="_blank" rel="noopener">Power Platform RBAC(プレビュー)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/use-service-admin-role-manage-tenant" target="_blank" rel="noopener">サービス管理者ロール(PIM対応・直接割当必須)</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/manage-high-privileged-admin-roles" target="_blank" rel="noopener">高特権管理者ロールの管理(自己昇格)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/database-security" target="_blank" rel="noopener">Dataverseセキュリティロール</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots" target="_blank" rel="noopener">エージェントの共有(Environment Maker要件)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/environments-first-run-experience" target="_blank" rel="noopener">Copilot Studioの環境と初回利用(agent author)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/create-environment" target="_blank" rel="noopener">環境の作成</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/control-environment-creation" target="_blank" rel="noopener">環境作成の制御</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/managed-environment-licensing" target="_blank" rel="noopener">Managed Environmentsライセンス</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/powerapps-powershell" target="_blank" rel="noopener">Power Platform管理PowerShell</a></li>
+</ul>
+
+<footer>
+  <p>本書は2026年7月22日時点のMicrosoft Learn公式ドキュメント等の公開情報に基づく調査・手順書です。製品仕様・価格・課金モデルは頻繁に変更されるため、実施前に最新の公式情報とベンダー見積を確認してください。第6章の不明事項は実機検証・ベンダー確認のうえ確定させることを前提としています。</p>
+</footer>
+
+</div>
+</body>
+</html>

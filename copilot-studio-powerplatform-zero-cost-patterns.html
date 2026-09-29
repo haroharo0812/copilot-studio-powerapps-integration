@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>追加費用ゼロ縛り Copilot Studio×Power Platform 連携パターン集</title>
+<style>
+  :root{
+    --navy:#1a3a5c; --blue:#2563a8; --lightblue:#e8f1fa; --paleblue:#f4f8fc;
+    --accent:#0f6cbd; --green:#1e7e4a; --lightgreen:#e9f7ef;
+    --orange:#b45309; --lightorange:#fdf3e3;
+    --red:#b91c1c; --lightred:#fdecea;
+    --purple:#6b21a8; --lightpurple:#f5eefc;
+    --gray:#5b6572; --lightgray:#f2f4f7; --border:#d5dce4;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:"Yu Gothic UI","Yu Gothic","Meiryo","Hiragino Sans",sans-serif; color:#26303b; line-height:1.85; background:#fff; font-size:15px;}
+  .container{max-width:1080px; margin:0 auto; padding:0 28px 80px;}
+  header.hero{background:linear-gradient(135deg,#0d3320 0%,var(--green) 100%); color:#fff; padding:44px 28px 36px; margin-bottom:36px;}
+  .hero-inner{max-width:1080px; margin:0 auto;}
+  .hero .doc-type{display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.4); border-radius:4px; padding:2px 12px; font-size:12.5px; letter-spacing:.08em; margin-bottom:14px;}
+  .hero h1{font-size:26px; line-height:1.5; font-weight:700; margin-bottom:10px;}
+  .hero .sub{font-size:15px; opacity:.92;}
+  .hero .meta{margin-top:18px; font-size:13px; opacity:.85; border-top:1px solid rgba(255,255,255,.3); padding-top:12px;}
+  h2{font-size:21px; color:var(--navy); border-left:6px solid var(--green); padding:6px 0 6px 14px; background:var(--lightgreen); margin:52px 0 20px; border-radius:0 4px 4px 0;}
+  h3{font-size:17.5px; color:var(--navy); margin:34px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--border);}
+  h4{font-size:15.5px; color:var(--blue); margin:24px 0 8px;}
+  p{margin:10px 0;}
+  ul,ol{margin:10px 0 10px 26px;}
+  li{margin:5px 0;}
+  a{color:var(--accent);}
+  strong{color:#1a2733;}
+  table{border-collapse:collapse; width:100%; margin:16px 0; font-size:13.8px;}
+  th{background:var(--navy); color:#fff; padding:9px 10px; text-align:left; border:1px solid #33465c; font-weight:600; line-height:1.5;}
+  td{padding:8px 10px; border:1px solid var(--border); vertical-align:top; background:#fff;}
+  tr:nth-child(even) td{background:var(--paleblue);}
+  .table-scroll{overflow-x:auto;}
+  .box{border-radius:6px; padding:16px 18px; margin:18px 0; border:1px solid; font-size:14.2px;}
+  .box .box-title{font-weight:700; display:block; margin-bottom:6px; font-size:14.5px;}
+  .box-info{background:var(--lightblue); border-color:#b9d4ee;}
+  .box-info .box-title{color:var(--blue);}
+  .box-ok{background:var(--lightgreen); border-color:#b7e0c7;}
+  .box-ok .box-title{color:var(--green);}
+  .box-warn{background:var(--lightorange); border-color:#f0d9ac;}
+  .box-warn .box-title{color:var(--orange);}
+  .box-danger{background:var(--lightred); border-color:#f2c1bc;}
+  .box-danger .box-title{color:var(--red);}
+  .badge{display:inline-block; border-radius:4px; padding:1px 9px; font-size:12px; font-weight:700; white-space:nowrap;}
+  .bg-ok{background:var(--lightgreen); color:var(--green); border:1px solid #9ed4b2;}
+  .bg-warn{background:var(--lightorange); color:var(--orange); border:1px solid #e6c583;}
+  .bg-ng{background:var(--lightred); color:var(--red); border:1px solid #eba9a2;}
+  .bg-info{background:var(--lightblue); color:var(--blue); border:1px solid #a8cbe9;}
+  .toc{background:var(--paleblue); border:1px solid var(--border); border-radius:8px; padding:20px 26px; margin:24px 0;}
+  .toc .toc-title{font-weight:700; color:var(--navy); font-size:16px; margin-bottom:10px;}
+  .toc ol{margin-left:22px;}
+  .toc a{text-decoration:none;}
+  .toc a:hover{text-decoration:underline;}
+  .src{font-size:12.5px; color:var(--gray); margin-top:6px;}
+  code{background:#eef1f5; border:1px solid var(--border); border-radius:4px; padding:1px 7px; font-family:Consolas,"Courier New",monospace; font-size:13px; color:#b02a37; word-break:break-all;}
+  /* パターンカード */
+  .pattern{border:1px solid var(--border); border-radius:10px; margin:28px 0; overflow:hidden; page-break-inside:avoid;}
+  .pattern-head{background:linear-gradient(135deg,var(--navy),var(--blue)); color:#fff; padding:12px 18px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+  .pattern-id{background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.5); border-radius:6px; padding:2px 12px; font-weight:700; font-size:14px; white-space:nowrap;}
+  .pattern-head .pattern-title{font-weight:700; font-size:16.5px;}
+  .pattern-body{padding:14px 20px 18px;}
+  .flow{display:flex; align-items:stretch; flex-wrap:wrap; gap:6px; margin:14px 0; font-size:13px;}
+  .flow .node{background:var(--paleblue); border:1.5px solid var(--blue); border-radius:8px; padding:8px 12px; text-align:center; min-width:110px; flex:1; display:flex; flex-direction:column; justify-content:center; line-height:1.5;}
+  .flow .node .n-role{font-size:11px; color:var(--gray); display:block;}
+  .flow .node.n-agent{border-color:var(--purple); background:var(--lightpurple);}
+  .flow .node.n-data{border-color:var(--green); background:var(--lightgreen);}
+  .flow .node.n-flow{border-color:var(--orange); background:var(--lightorange);}
+  .flow .arr{display:flex; align-items:center; color:var(--gray); font-weight:700; padding:0 2px;}
+  .pattern .facts{display:grid; grid-template-columns:130px 1fr; border:1px solid var(--border); border-radius:6px; overflow:hidden; margin:12px 0; font-size:13.8px;}
+  .pattern .facts > div{padding:7px 12px; border-bottom:1px solid var(--border);}
+  .pattern .facts > div:nth-child(odd){background:var(--lightgray); font-weight:600; color:var(--navy);}
+  .pattern .facts > div:nth-last-child(-n+2){border-bottom:none;}
+  .mine{border-left:4px solid var(--red); background:var(--lightred); padding:8px 14px; border-radius:0 6px 6px 0; margin:10px 0; font-size:13.6px;}
+  .mine .mine-label{font-weight:700; color:var(--red);}
+  footer{border-top:1px solid var(--border); margin-top:60px; padding-top:16px; font-size:12.5px; color:var(--gray);}
+  @media print{ header.hero{-webkit-print-color-adjust:exact;} h2{page-break-after:avoid;} }
+  @media (max-width:640px){ .pattern .facts{grid-template-columns:1fr;} .pattern .facts > div:nth-child(odd){border-bottom:none;} .flow{flex-direction:column;} .flow .arr{justify-content:center; transform:rotate(90deg); padding:2px 0;} }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="doc-type">連携パターンカタログ(追加費用ゼロ縛り)</span>
+    <h1>Copilot Studio × Power Platform 連携パターン集<br>— 追加ライセンス費用ゼロで成立する構成だけを集めた実践カタログ —</h1>
+    <div class="sub">「AIの柔らかさ(聞き取り)はエージェント、業務の明確さ(確定処理)はPower Platform」の役割分担で、E3+M365 Copilotの既存ライセンス範囲内に収める設計集</div>
+    <div class="meta">作成日: 2026年7月22日|情報基準日: 2026年7月時点のMicrosoft Learn公式ドキュメント(標準コネクタ一覧は2026-07-22更新版で確認)|姉妹編: 「Copilot Studio×Power Platform連携 仕様解説・実装手順書」(基本のフォーム受付=パターン1の詳細手順はそちら)</div>
+  </div>
+</header>
+
+<div class="container">
+
+<div class="box box-danger">
+  <span class="box-title">本書のマスト要件: 追加ライセンス費用ゼロ</span>
+  <p>本書に載せたパターンは、<strong>M365 E3のシード権+M365 Copilotライセンスの包含範囲(zero-rated)だけで成立する構成のみ</strong>です。Dataverse本体・Premiumコネクタ(クラウドフロー側)・自律起動エージェント・Managed Environmentsなど「使った瞬間に課金が始まる部品」は、各パターンの<strong>「地雷」欄</strong>に明示し、第5章に総覧を置きました。逆に言えば、地雷を踏まない限り本書の全パターンは同時に何個導入しても追加費用は発生しません。</p>
+</div>
+
+<nav class="toc">
+  <div class="toc-title">目次</div>
+  <ol>
+    <li><a href="#sec1">ゼロコスト設計の3原則(この3つだけ守れば安全)</a></li>
+    <li><a href="#sec2">課金境界の早見 — 費用は「トリガー」で決まる</a></li>
+    <li><a href="#sec3">連携パターンカタログ(10パターン)</a></li>
+    <li><a href="#sec4">迷わない判定フロー(どのパターンを使うか)</a></li>
+    <li><a href="#sec5">地雷総覧 — これをやった瞬間に追加費用が発生する</a></li>
+    <li><a href="#sec6">運用上の注意(課金ではないが詰まるポイント)</a></li>
+    <li><a href="#sec7">棚卸しとの接続 — 野良資産をパターンに収斂させる</a></li>
+    <li><a href="#sec8">要確認事項(3点)と出典</a></li>
+  </ol>
+</nav>
+
+<!-- ================================================================ -->
+<h2 id="sec1">1. ゼロコスト設計の3原則(この3つだけ守れば安全)</h2>
+
+<p>個々のパターンを覚えなくても、次の3原則を守っている限り追加費用は発生しません。設計レビューのチェック観点もこの3つです。</p>
+
+<div class="box box-ok">
+  <span class="box-title">原則1: データの受け皿は SharePointリスト に統一する</span>
+  <p>登録・キュー・履歴・マスタはすべてSharePointリスト(標準コネクタ)。<strong>Dataverse本体を受け皿にした瞬間、アプリ利用者全員にPower Apps Premium(¥2,998/人/月)</strong>が必要になります。SharePoint・Outlook・Teams・Forms・Planner・OneDrive・Excel Online・Approvals・Office 365 Users・To Doは<strong>すべて標準コネクタ</strong>であることを2026-07-22更新の公式一覧で確認済みです。Premiumで使いたくなる代表格の<strong>HTTPコネクタとDataverseコネクタだけが有償</strong>と覚えれば足ります。</p>
+</div>
+
+<div class="box box-ok">
+  <span class="box-title">原則2: エージェントは「人が話しかけたとき」だけ動かす(自律起動禁止)</span>
+  <p>エージェントフローの消費が無償(No charge)になるのは、公式逐語で「<strong>『エージェントがフローを呼び出すとき』トリガー経由で、かつ対話ユーザーがM365 Copilotライセンスで認証されている場合のみ</strong>」。スケジュール・イベントによる自律起動はM365 Copilot保有者でもクレジットを消費します。<strong>定時実行・監視・エスカレーションは、エージェントではなく通常のクラウドフロー(原則3)にやらせます</strong>。また、E3のみ(Copilotなし)ユーザーが社内データ付きエージェントを使うとクレジット課金になるため、その層の入口はFormsやアプリにします(パターン7)。</p>
+</div>
+
+<div class="box box-ok">
+  <span class="box-title">原則3: 重い処理・後続処理はエージェントから切り離す(SharePointリスト=キューの疎結合)</span>
+  <p>エージェントフローには「<strong>100秒以内に応答</strong>」の制限があります。承認待ち・大量処理・定時集計をエージェントフロー内でやろうとすると破綻します。<strong>エージェントフローは「リストに書いて受付番号を返す」だけ</strong>にし、後続はリストをトリガー/定時起動で処理する<strong>通常のクラウドフロー(標準コネクタ・E3シード権)</strong>に任せます。公式明記: 「<strong>Power Automateクラウドフローの課金はPower Automateライセンスであり、Copilotクレジットの課金・強制措置の対象外</strong>」。E3シード権は<strong>自動化・スケジュール・ボタン(インスタント)の3種すべてのフロー</strong>を含みます(公式FAQ逐語確認済)。</p>
+</div>
+
+<div class="box box-info">
+  <span class="box-title">この役割分担が「日本の業務」に合う理由</span>
+  <p>生成AIの応答は確率的で、そのままでは「必ずこう動く」と言い切れません。一方Power Automateのフローは<strong>決定論的</strong>(同じ入力なら必ず同じ処理)です。「<strong>聞き取り・案内・検索はエージェント(柔)/登録・承認・通知・集計はフロー(明確)</strong>」に分けることで、業務側に「どこまでがAIで、どこからが確実な処理か」を明確に説明でき、監査・内部統制の観点でも説明責任の線引きがしやすくなります。本書の全パターンはこの役割分担の上に組んでいます。</p>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec2">2. 課金境界の早見 — 費用は「トリガー」で決まる</h2>
+
+<p>Copilot StudioとPower Automateの課金の境界は、公式ドキュメント上「<strong>フローのトリガーが何か</strong>」で一義的に決まります。ここを押さえると、どのパターンが何の枠で動いているかが読めるようになります。</p>
+
+<div class="table-scroll"><table>
+  <tr><th>フローの種類(トリガー)</th><th>課金の帰属</th><th>追加費用ゼロになる条件</th></tr>
+  <tr><td><strong>エージェントフロー</strong><br>トリガー=「エージェントがフローを呼び出すとき」</td><td>Copilot Studio側<br>(Copilotクレジット: 13クレジット/100アクション)</td><td>対話ユーザーが<strong>M365 Copilotライセンスで認証</strong>されている場合はNo charge(公式逐語)。<strong>エージェントフロー内ならPremiumコネクタもライセンス不要</strong>(公式FAQ)</td></tr>
+  <tr><td><strong>クラウドフロー</strong><br>トリガー=自動化(項目作成時等)/スケジュール/ボタン</td><td>Power Automate側<br>(Copilotクレジットの対象外と公式明記)</td><td><strong>標準コネクタのみ</strong>ならE3シード権でゼロ(3種のフローすべて対象)</td></tr>
+  <tr><td>エージェントフローを<strong>他のトリガー</strong>(スケジュール等)で起動</td><td>Copilot Studio側</td><td><span class="badge bg-ng">ゼロ化不可</span> M365 Copilot保有者でも標準レートで消費(公式逐語)→ 使わない</td></tr>
+</table></div>
+
+<p class="src">出典(逐語確認済): <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-messages-management" target="_blank" rel="noopener">Billing rates and management</a>("Power Automate cloud flows use Power Automate licensing, not Copilot Credits." / No charge条件の脚注)/ <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/flows-faqs" target="_blank" rel="noopener">Agent flows FAQ</a>("Agent flows are billed in Copilot Studio based on usage" / "Agent Flows are premium flows that can use premium connectors")</p>
+
+<!-- ================================================================ -->
+<h2 id="sec3">3. 連携パターンカタログ(10パターン)</h2>
+
+<p>各パターンは「基本形(P1〜P2)→業務プロセス形(P3〜P6)→入口拡張形(P7〜P9)→運営形(P10)」の順に並んでいます。図の色分け: <span class="badge" style="background:var(--lightpurple);color:var(--purple);border:1px solid #dcc7ef">紫=エージェント側</span> <span class="badge" style="background:var(--lightorange);color:var(--orange);border:1px solid #f0d9ac">橙=フロー</span> <span class="badge" style="background:var(--lightgreen);color:var(--green);border:1px solid #b7e0c7">緑=データ(SharePointリスト等)</span></p>
+
+<!-- P1 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P1</span><span class="pattern-title">フォーム受付(基本形) — チャットで聞き取り、リストに登録</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-agent">利用者(M365 Copilot保有)<span class="n-role">Teamsでエージェントに話しかけ</span></div><div class="arr">→</div>
+      <div class="node n-agent">Adaptive Card/AI聞き取り<span class="n-role">構造化入力の受付</span></div><div class="arr">→</div>
+      <div class="node n-flow">エージェントフロー<span class="n-role">項目の作成+受付番号返却</span></div><div class="arr">→</div>
+      <div class="node n-data">SharePointリスト<span class="n-role">申請受付リスト</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>備品購入申請、出張申請、作業報告、ヘルプデスク起票、点検結果の簡易報告</div>
+      <div>ゼロコスト根拠</div><div>エージェントフロー=M365 Copilot保有者の対話経由でNo charge。SharePoint=標準コネクタ</div>
+      <div>実装</div><div><strong>姉妹編(仕様解説・実装手順書)第5章 Step 0〜6にそのまま手順あり</strong></div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> 登録先をDataverse本体にする(全利用者にPower Apps Premium)/E3のみユーザーに展開する(クレジット課金)。</div>
+  </div>
+</div>
+
+<!-- P2 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P2</span><span class="pattern-title">状況照会 — リストをナレッジ化して「自分の申請どうなった?」に答える</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-agent">利用者<span class="n-role">「先週の申請の状況は?」</span></div><div class="arr">→</div>
+      <div class="node n-agent">エージェント(ナレッジ検索)<span class="n-role">SharePointリストをリアルタイム参照</span></div><div class="arr">→</div>
+      <div class="node n-data">SharePointリスト<span class="n-role">利用者本人の権限で読み取り</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>申請状況照会、在庫・機材予約状況の確認、FAQ(リスト管理のQ&amp;A)</div>
+      <div>ゼロコスト根拠</div><div>SharePointナレッジは標準機能。読み取りは利用者本人の権限(最低Read)で行われ、権限を超えた情報は返らない</div>
+      <div>実装の要点</div><div>エージェントの[ナレッジ]→[SharePoint]でリストを追加(一度に10リストまで・1エージェント10リスト推奨・35,000行超は品質低下)。P1の受付リストをそのまま指定すれば「受付→照会」が閉じる</div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> Dataverseテーブルのナレッジ化はDataverse本体の利用(=有償側)が前提になるうえ環境設定(Dataverse search)も必要。照会はSharePointナレッジで足りる。</div>
+  </div>
+</div>
+
+<!-- P3 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P3</span><span class="pattern-title">承認ワークフロー連携 — 受付は即答、承認は裏で回す</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-agent">エージェント(P1)<span class="n-role">受付+「申請を受け付けました」即答</span></div><div class="arr">→</div>
+      <div class="node n-data">SharePointリスト<span class="n-role">状態=承認待ち</span></div><div class="arr">→</div>
+      <div class="node n-flow">自動化クラウドフロー<span class="n-role">「項目が作成されたとき」→承認開始・待機</span></div><div class="arr">→</div>
+      <div class="node n-flow">Teams承認アプリ<span class="n-role">承認者がワンクリック承認</span></div><div class="arr">→</div>
+      <div class="node n-data">リスト更新+通知<span class="n-role">状態=承認済/却下、申請者へTeams通知</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>購買・出張・時間外作業の承認、危険作業の作業許可、機材持ち出し承認</div>
+      <div>ゼロコスト根拠</div><div><strong>Approvalsコネクタは標準コネクタ</strong>(公式逐語: "Because the approvals connector is a standard connector, any license that grants … standard connectors is sufficient")。Teams承認アプリもM365ライセンスで利用可。承認データはDataverseに保存されるが<strong>既定環境はDataverse DB標準装備でユーザー側の有償ライセンス不要</strong></div>
+      <div>実装の要点</div><div>承認待ちはエージェントフロー内に置かず(100秒制限で<code>FlowActionTimedOut</code>)、<strong>リスト作成をトリガーにした別のクラウドフローで「開始して承認を待機」</strong>(クラウドフロー側の待機は長期間可)。結果分岐でリスト更新+Teams通知</div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> エージェントフロー内で「開始して承認を待機」→100秒タイムアウトで必ず失敗(課金ではなく構成ミスの地雷)。承認フローを既定環境以外に置く場合はその環境にDataverse DBが必要(テナント空き容量1GB要)。</div>
+  </div>
+</div>
+
+<!-- P4 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P4</span><span class="pattern-title">非同期キュー処理 — 100秒を超える処理・大量処理の逃がし方</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-agent">エージェント(P1)<span class="n-role">依頼をリストに書き「受付番号」を即答</span></div><div class="arr">→</div>
+      <div class="node n-data">SharePointリスト<span class="n-role">処理キュー(状態=未処理)</span></div><div class="arr">→</div>
+      <div class="node n-flow">スケジュール/自動化フロー<span class="n-role">未処理を順次処理(所有者=サービスアカウント)</span></div><div class="arr">→</div>
+      <div class="node n-data">結果書き戻し+完了通知<span class="n-role">状態=完了、Teams/メールで本人へ</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>複数リストへの展開登録、Excel帳票の生成(Excel Online標準)、大量データの突合、外部提出物の下ごしらえ</div>
+      <div>ゼロコスト根拠</div><div>クラウドフロー(自動化・スケジュールとも)はE3シード権対象+標準コネクタのみ。公式明記どおりCopilotクレジットの対象外</div>
+      <div>実装の要点</div><div>キューに<strong>状態列(未処理/処理中/完了/エラー)と受付番号</strong>を持たせる。処理フローの所有者はサービスアカウントにし(後述6章)、失敗時は状態=エラー+担当者通知で握りつぶさない</div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> 「エージェント自身に定時処理させたい」とスケジュールトリガーのエージェントフローにする(自律起動=クレジット消費)。定時処理は必ずクラウドフロー側で。</div>
+  </div>
+</div>
+
+<!-- P5 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P5</span><span class="pattern-title">通知・エスカレーション — 放置を仕組みで防ぐ</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-flow">スケジュールフロー(毎朝)<span class="n-role">リストを点検</span></div><div class="arr">→</div>
+      <div class="node n-data">SharePointリスト<span class="n-role">承認待ちが3日超の項目を抽出</span></div><div class="arr">→</div>
+      <div class="node n-flow">Teams/メール通知<span class="n-role">承認者へ督促、期限超過は上長へ</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>承認滞留の督促、点検期限アラート、SLA超過エスカレーション、対応漏れの検知</div>
+      <div>ゼロコスト根拠</div><div>スケジュールフロー+SharePoint/Teams/Outlookすべて標準・E3シード権内</div>
+      <div>実装の要点</div><div>抽出条件はリストの列(状態・更新日時)で判定。通知先はOffice 365 Usersコネクタ(標準)で上長を動的に解決可能</div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> なし(全部品が標準)。強いて言えば通知の乱発で読まれなくなる運用面のみ。</div>
+  </div>
+</div>
+
+<!-- P6 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P6</span><span class="pattern-title">定期ダイジェスト — 「先週の受付状況」を自動配信</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-flow">スケジュールフロー(週次)<span class="n-role">リストを集計</span></div><div class="arr">→</div>
+      <div class="node n-data">SharePointリスト<span class="n-role">件数・分類・滞留を算出</span></div><div class="arr">→</div>
+      <div class="node n-flow">Teamsチャネル投稿<span class="n-role">管理者・部門長向けサマリー</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>申請件数の週報、点検実施率レポート、ヘルプデスク傾向の共有</div>
+      <div>ゼロコスト根拠</div><div>P5と同じ(全部品標準・シード権内)</div>
+      <div>実装の要点</div><div>集計はフロー内の「アレイのフィルター」等でも組めるが、複雑ならExcel Online(標準)に書き出してブック側の数式に任せると保守が楽</div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> 「エージェントに毎週レポートさせる」(自律起動=クレジット消費)。配信はフローの仕事、エージェントは聞かれたら答える係(P2)。</div>
+  </div>
+</div>
+
+<!-- P7 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P7</span><span class="pattern-title">二重入口 — Copilotなしユーザーも取り残さない(重要)</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-agent">入口A: エージェント<span class="n-role">M365 Copilot保有者(zero-rated)</span></div><div class="arr">→</div>
+      <div class="node n-data" style="min-width:150px">同じSharePointリスト<span class="n-role">受付データを一元化</span></div><div class="arr">←</div>
+      <div class="node n-flow">入口B: Microsoft Forms<span class="n-role">E3のみユーザー(無償)+回答時フローで転記</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>全社1,000名に展開したいがM365 Copilotは一部のみ、という貴社の状況そのもの</div>
+      <div>ゼロコスト根拠</div><div>E3のみユーザーが社内データ付きエージェントを使うとクレジット課金(第2章)→ その層にはFormsを入口にする。<strong>Formsの回答トリガー「When a new response is submitted」は標準コネクタ</strong>で、回答→リスト転記フローもE3シード権内。リスト作成者側の課金なし(公式FAQ: リストに項目を追加する人にPremiumは不要)</div>
+      <div>実装の要点</div><div>Forms→「応答の詳細を取得」→SharePoint「項目の作成」の3ステップ定番フロー。<strong>後続(P3承認・P4処理・P5通知)は入口によらず共通</strong>になるのがこのパターンの価値。将来Copilotライセンスが全社に行き渡ったら入口Aに寄せるだけで移行完了</div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> 「全社員エージェントで統一」を先にやる(E3のみユーザー分のクレジット費用が青天井)。ライセンス種別の実態把握(Copilot有償が全員か一部か)を棚卸しと同時に必ず確認。</div>
+  </div>
+</div>
+
+<!-- P8 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P8</span><span class="pattern-title">標準キャンバスアプリ併用 — 複雑な画面はアプリ、入口・案内はエージェント</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-agent">エージェント<span class="n-role">案内・簡易受付・URL誘導</span></div><div class="arr">→</div>
+      <div class="node n-flow">キャンバスアプリ(標準コネクタのみ)<span class="n-role">多項目フォーム・一覧・編集・ダッシュボード</span></div><div class="arr">→</div>
+      <div class="node n-data">同じSharePointリスト<span class="n-role">読み書き共通</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>入力30項目の点検記録、写真添付が必須の報告(チャットはファイル添付不可の共通制限)、担当者用の処理コックピット</div>
+      <div>ゼロコスト根拠</div><div>標準コネクタのみのキャンバスアプリはE3シード権(アプリ数無制限)。同一リストをアプリとエージェント両方から読み書きすることへの制限・追加課金は存在しない(公式ライセンスFAQの構造から確定)</div>
+      <div>実装の要点</div><div>エージェントからはメッセージ/カードの<code>Action.OpenUrl</code>でアプリURLを提示(M365 CopilotチャネルはURL削除の可能性→Teamsチャネル推奨)。エージェント埋め込み(旧方式)は2026/2に廃止済みなので<strong>「並走」させる</strong>のが現行の正解</div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> アプリにDataverse/Premiumコネクタを1個でも入れる(全利用者Premium化)。「あと1コネクタ」の誘惑が最大の危険ポイント。</div>
+  </div>
+</div>
+
+<!-- P9 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P9</span><span class="pattern-title">タスク・予定への展開 — 受付をそのまま実行管理につなぐ</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-agent">エージェント(P1)<span class="n-role">受付</span></div><div class="arr">→</div>
+      <div class="node n-flow">エージェントフロー/後続フロー<span class="n-role">Plannerタスク作成・担当割当</span></div><div class="arr">→</div>
+      <div class="node n-flow">Planner / To Do<span class="n-role">現場の実行管理はいつもの道具で</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>修理依頼→作業タスク化、問い合わせ→対応タスク化、承認済み申請→調達タスク化</div>
+      <div>ゼロコスト根拠</div><div>Planner・To Do(Business)とも標準コネクタ(2026-07-22版一覧で確認)</div>
+      <div>実装の要点</div><div>タスクIDをリストに書き戻しておくと、P2の照会で「作業の進み具合」まで答えられるようになる</div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> なし(全部品が標準)。</div>
+  </div>
+</div>
+
+<!-- P10 -->
+<div class="pattern">
+  <div class="pattern-head"><span class="pattern-id">P10</span><span class="pattern-title">共通部品化と運営 — 増やしても壊れない土台(採番・ログ・分析)</span></div>
+  <div class="pattern-body">
+    <div class="flow">
+      <div class="node n-flow">子フロー(共通部品)<span class="n-role">採番/処理ログ記録/通知の定型化</span></div><div class="arr">←</div>
+      <div class="node n-flow">各業務の親フロー<span class="n-role">P1〜P9から呼び出し</span></div><div class="arr">+</div>
+      <div class="node n-agent">Copilot Studio分析<span class="n-role">セッション数・解決率(標準機能)</span></div>
+    </div>
+    <div class="facts">
+      <div>用途例</div><div>受付番号の全社統一採番、全パターン共通の処理ログリスト、エージェント利用状況の月次把握</div>
+      <div>ゼロコスト根拠</div><div><strong>子フローはE3のみで作成可</strong>(公式FAQ逐語: "Can Microsoft 365 customers create solution-aware flows and child flows? <strong>Yes.</strong>")。条件は環境にDataverse DBがあること=<strong>既定環境は標準装備</strong>。子フローの応答は「<strong>Power Appsまたはflowに応答する</strong>」を使う(「応答」アクションはPremium HTTPなので使わない)。Copilot Studioの分析(360日・セッション詳細28日)とトランスクリプト閲覧(Bot Transcript Viewerロール)は標準機能</div>
+      <div>実装の要点</div><div>親子フローは同一ソリューション内に作成。トランスクリプト(Dataverse・既定30日で自動削除)は<strong>M365 Copilotチャネルでは書き込まれない</strong>点に注意(分析はCopilot Studio内Analyticsで見る)</div>
+    </div>
+    <div class="mine"><span class="mine-label">地雷:</span> 子フロー応答に「応答(Response)」アクションを選ぶ(Premium HTTP)。エージェント本体・承認・トランスクリプトはテナント既定のDataverse容量(初回サブスクリプションで10GB付与)を消費するため、容量ページの定期確認を運用に組み込む(超過時は追加容量=有償)。</div>
+  </div>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec4">4. 迷わない判定フロー(どのパターンを使うか)</h2>
+
+<div class="table-scroll"><table>
+  <tr><th style="width:340px">質問</th><th>Yes →</th><th>No →</th></tr>
+  <tr><td><strong>Q1. 利用者は全員M365 Copilotライセンスを持っているか?</strong>(棚卸しと同時に必ず実態確認)</td><td>エージェントを入口にできる(P1へ)</td><td><strong>P7(二重入口)</strong>を基本形にする。Copilotなし層はForms/アプリ入口</td></tr>
+  <tr><td><strong>Q2. 入力は10項目以内・添付ファイル不要か?</strong></td><td>チャット受付でOK(P1+P2)</td><td><strong>P8(アプリ併用)</strong>。チャットは案内・照会係に回す</td></tr>
+  <tr><td><strong>Q3. 受付後に人の承認が要るか?</strong></td><td><strong>P3</strong>を足す(承認はクラウドフロー側で待機)</td><td>そのままP4/P9で処理へ</td></tr>
+  <tr><td><strong>Q4. 処理に100秒以上かかる/定時にまとめて処理したいか?</strong></td><td><strong>P4(キュー)</strong>。エージェントは受付番号を返すだけ</td><td>エージェントフロー内で完結してよい</td></tr>
+  <tr><td><strong>Q5. 督促・定期レポートが要るか?</strong></td><td><strong>P5/P6</strong>(必ずクラウドフロー。エージェントの自律起動は使わない)</td><td>不要なら足さない</td></tr>
+  <tr><td><strong>Q6. 同種の受付が3業務以上に増えそうか?</strong></td><td><strong>P10</strong>(採番・ログ・分析の共通化)を先に敷く</td><td>個別最適でよい</td></tr>
+</table></div>
+
+<div class="box box-info">
+  <span class="box-title">組み合わせの定石</span>
+  <p>最小構成=<strong>P1+P2</strong>(受付と照会)。標準構成=<strong>P1+P2+P3+P5</strong>(受付・照会・承認・督促)。全社展開構成=<strong>P7を土台に+P3+P4+P5+P10</strong>。どの組み合わせでも追加費用はゼロのまま変わりません。</p>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec5">5. 地雷総覧 — これをやった瞬間に追加費用が発生する</h2>
+
+<div class="table-scroll"><table>
+  <tr><th>地雷</th><th>何が起きるか</th><th>ゼロコスト代替</th></tr>
+  <tr><td><strong>Dataverse本体を受け皿にする</strong></td><td>アプリ/フロー利用者全員にPower Apps Premium ¥2,998/人/月(2,000席以上¥1,799)</td><td>SharePointリスト(原則1)。要件が育ったらPer App($5)から段階検討</td></tr>
+  <tr><td><strong>クラウドフロー側でPremiumコネクタ</strong>(HTTP・Dataverse・カスタム・オンプレGW)</td><td>Power Automate Premium ¥2,248/人/月 または Process ¥22,488/フロー/月</td><td>標準コネクタで組み直す。どうしても必要な処理は<strong>エージェントフロー側</strong>に寄せる(エージェントフロー内はPremium可・ライセンス不要)</td></tr>
+  <tr><td><strong>エージェントの自律起動</strong>(スケジュール/イベント/他フローからの起動)</td><td>M365 Copilot保有者でもCopilotクレジット消費</td><td>定時・監視処理はクラウドフロー(P4/P5/P6)</td></tr>
+  <tr><td><strong>E3のみユーザーへの社内データ付きエージェント展開</strong></td><td>クレジット従量($0.01/クレジット)or パック¥29,985/月が必要</td><td>P7の二重入口(Forms/アプリ)。またはM365 Copilot保有者に利用者を限定</td></tr>
+  <tr><td><strong>Managed Environments有効化</strong></td><td>環境内全アクティブユーザーにプレミアムライセンス強制(2026年から順守通知強化)</td><td>通常環境+DLPポリシー+本書パターンの標準化で統制する</td></tr>
+  <tr><td><strong>Dataverse既定容量(テナント10GB)の超過</strong></td><td>追加容量 ¥5,997/GB/月</td><td>トランスクリプト保持は既定30日のまま運用/添付はSharePointへ/容量ページを月次確認</td></tr>
+  <tr><td><strong>子フロー応答に「応答(Response)」アクション</strong></td><td>Premium(HTTP)扱い</td><td>「Power Appsまたはflowに応答する」を使う(P10)</td></tr>
+</table></div>
+
+<!-- ================================================================ -->
+<h2 id="sec6">6. 運用上の注意(課金ではないが詰まるポイント)</h2>
+
+<h3>6.1 E3シード権の実行数上限(スロットリング)</h3>
+<ul>
+  <li>公式上限は<strong>6,000リクエスト/ユーザー/24時間</strong>(M365ライセンス)。現在は移行期間中でクラウドフロー1本あたり10,000/日などの緩い実効上限が適用されているが、<strong>移行期間の終了(時期未定)後は公式上限で設計する</strong>のが安全。超過時は即停止ではなく<strong>スロットリング(低速化)</strong>。</li>
+  <li><strong>帰属ルールが重要</strong>: 自動化/スケジュールフローは<strong>所有者の枠</strong>を消費、ボタン(インスタント)フローは起動者の枠。トリガー・アクション・リトライすべて1件ずつ計上。</li>
+  <li><strong>1,000名規模の注意点</strong>: 個人の6,000/日はまず問題にならない。リスクは「全社共通キューを1本のフロー・1人の所有者で処理する」集中型(P4)。目安として<strong>1件20アクション×300件/日で公式上限に到達</strong>する計算(公式数値からの試算)。件数が多い業務はフロー分割・所有者(サービスアカウント)分散で回避。</li>
+</ul>
+<h3>6.2 サービスアカウントと名義</h3>
+<ul>
+  <li>P4/P5/P6の所有者は個人ではなく<strong>サービスアカウント</strong>(E3ライセンス付与)にする。退職・異動でフローが止まる事故を防ぎ、リクエスト枠の管理も明確になる。標準コネクタのみなら共有利用者もM365ライセンスで足りる(公式FAQ)。</li>
+  <li>Teams投稿は「Flowボット」名義になる(エージェント名では出ない)。Outlookの「メールの送信(V2)」は<strong>接続者のメールボックス名義</strong>で送られるため、通知専用にサービスアカウントの接続を使うのが定石。</li>
+</ul>
+<h3>6.3 データ設計</h3>
+<ul>
+  <li>SharePointリストは<strong>5,000件のビューしきい値</strong>があるため、状態列・日付列に<strong>インデックス</strong>を設定し、ビューは常にフィルター付きで作る。年次でアーカイブリストへ退避する運用を最初から決めておく。</li>
+  <li>キュー(P4)は「後勝ち上書き」事故を防ぐため、処理フローが最初に<strong>状態=処理中</strong>へ更新してから本処理を行う。</li>
+  <li>分析は360日・セッション詳細/トランスクリプトは28〜30日が既定。監査目的で長期保存が要る場合はP10のログリスト(SharePoint)に必要項目を書き出しておく(Dataverse容量も消費しない)。</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="sec7">7. 棚卸しとの接続 — 野良資産をパターンに収斂させる</h2>
+
+<p>「まず棚卸し」の指示は、このパターン集を全社標準にする<strong>絶好の入口</strong>です。棚卸し(姉妹編4.2節: Global ReaderのままPPACインベントリで実施可)の結果を、次の観点で仕分けます。</p>
+
+<div class="table-scroll"><table>
+  <tr><th>棚卸しで見つかるもの</th><th>仕分けの観点</th><th>アクション</th></tr>
+  <tr><td>Premiumコネクタ入りの野良フロー・アプリ</td><td>インベントリの<strong>コネクタ使用状況(プレビュー)</strong>列で機械的に抽出</td><td><strong>ライセンス費用が既に発生している可能性</strong>。標準コネクタ+本書パターンへの改修候補の筆頭</td></tr>
+  <tr><td>所有者不在(退職者)のフロー・アプリ</td><td>インベントリ「所有者」フィルター</td><td>サービスアカウントへ所有権移管(6.2節の型に載せる)</td></tr>
+  <tr><td>同じ用途の重複フロー(申請系・通知系)</td><td>名前・接続先リストで束ねる</td><td>P1/P3/P5の型に統合。採番・ログはP10に共通化</td></tr>
+  <tr><td>野良エージェント(下書き含む)</td><td>インベントリはエージェントも全量掲載</td><td>公開チャネル・認証方式を確認し、承認制の公開ルールへ</td></tr>
+  <tr><td>スケジュール起動しているエージェント的な何か</td><td>自律起動=クレジット消費の温床</td><td>P5/P6(クラウドフロー)へ置換=<strong>即コスト削減になる</strong></td></tr>
+</table></div>
+
+<div class="box box-ok">
+  <span class="box-title">推進ストーリーとしての使い方</span>
+  <p>「棚卸しで現状を可視化 → 費用が出ている/出そうな資産を特定 → <strong>追加費用ゼロのパターン集へ収斂</strong> → 以後の新規開発はパターン選択制(第4章の判定フロー)」という流れにすると、ガバナンス強化とPower Platform活用推進が<strong>同じ施策の表裏</strong>になります。「明確なパターンに沿えば自由に作ってよい(そして追加費用は出ない)」という提示は、禁止一辺倒より現場に受け入れられやすい建付けです。</p>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="sec8">8. 要確認事項(3点)と出典</h2>
+
+<h3>8.1 残る要確認事項</h3>
+<ol>
+  <li><strong>Copilot Studioクレジットパック1本ごとのDataverse追加容量</strong>(アクリュー)の有無 — テナント既定10GBは確定。パック購入で上乗せがあるかは<a href="https://go.microsoft.com/fwlink/?linkid=2320995" target="_blank" rel="noopener">Copilot Studio Licensing Guide(PDF)</a>で要確認。</li>
+  <li><strong>Power Automateポータル側で作った「エージェントがフローを呼び出すとき」トリガー付きフローの課金帰属の逐語</strong> — 公式は「トリガー種別」で課金を規定しており、agentトリガー経由=エージェントフロー課金(M365 Copilot保有者はNo charge)と読むのが素直だが、最終確定は同PDFで照合。</li>
+  <li><strong>Dataverse for Teams環境での子フロー可否</strong> — 公式明文なし(不可の可能性が高い)。子フロー(P10)は既定環境またはDataverse DB付き環境で使う前提に。</li>
+</ol>
+
+<h3>8.2 出典(Microsoft公式)</h3>
+<ul>
+  <li><a href="https://learn.microsoft.com/en-us/connectors/connector-reference/connector-reference-standard-connectors" target="_blank" rel="noopener">List of all Standard tier connectors(2026-07-22更新版で確認)</a> / <a href="https://learn.microsoft.com/en-us/connectors/commondataserviceforapps/" target="_blank" rel="noopener">Microsoft Dataverseコネクタ(Premium)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-automate/get-started-approvals" target="_blank" rel="noopener">Get started with Power Automate approvals(標準コネクタの逐語)</a> / <a href="https://learn.microsoft.com/en-us/connectors/approvals/" target="_blank" rel="noopener">Approvalsコネクタ</a> / <a href="https://learn.microsoft.com/en-us/microsoftteams/approval-admin" target="_blank" rel="noopener">Teams承認アプリの管理</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/power-automate-licensing/faqs" target="_blank" rel="noopener">Power Automate licensing FAQ(子フロー可・シード権範囲・サービスアカウント)</a> / <a href="https://learn.microsoft.com/en-us/power-platform/admin/power-automate-licensing/deep-dive-on-specific-license" target="_blank" rel="noopener">Deep dive on specific licenses</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-automate/create-child-flows" target="_blank" rel="noopener">Create child flows(応答アクションの選び方)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/power-platform/admin/api-request-limits-allocations" target="_blank" rel="noopener">Requests limits and allocations(6,000/日・帰属ルール・スロットリング)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/requirements-messages-management" target="_blank" rel="noopener">Billing rates and management(課金境界・No charge条件の逐語)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/flows-faqs" target="_blank" rel="noopener">Agent flows FAQ(ツール要件・課金の逐語)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/flow-agent" target="_blank" rel="noopener">Add an agent flow as a tool(100秒制限)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/analytics-overview" target="_blank" rel="noopener">Analytics overview(360日/28日)</a> / <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/analytics-transcripts-powerapps" target="_blank" rel="noopener">Conversation transcripts(30日自動削除・M365 Copilotチャネル非書込)</a></li>
+  <li><a href="https://learn.microsoft.com/en-us/troubleshoot/power-platform/copilot-studio/authoring/error-codes" target="_blank" rel="noopener">Error codes(FlowActionTimedOut)</a></li>
+</ul>
+
+<footer>
+  <p>本書は2026年7月22日時点のMicrosoft Learn公式ドキュメント等の公開情報に基づくパターン集です。ライセンス・課金モデルは変更されるため、全社展開前に第8章の要確認事項をベンダー・公式ライセンスガイドで確定させてください。基本形(P1)の詳細実装手順・環境権限の依頼方法は姉妹編「Copilot Studio×Power Platform連携 仕様解説・実装手順書」を参照。</p>
+</footer>
+
+</div>
+</body>
+</html>
